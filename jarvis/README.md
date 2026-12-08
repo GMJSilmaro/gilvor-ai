@@ -27,11 +27,20 @@ python3 -m agent.vault   # prints type counts + top hubs
 ## Setup
 
 1. Python 3.10+ (stdlib only — no pip packages required for the core app). Windows does **not** need `tzdata`; Manila time falls back to fixed UTC+8 when the OS has no IANA tzdb.
-2. Copy env template and lock permissions:
+2. Copy env template and lock permissions.
+
+macOS / Linux:
 
 ```bash
 cp .env.example .env
 chmod 600 .env
+```
+
+Windows (Git Bash, from this folder). `chmod` does not change the Windows ACL, and a backslash path is split by the shell:
+
+```bash
+cp .env.example .env
+icacls .env /inheritance:r /grant:r "$USERNAME:(R,W)"
 ```
 
 3. Fill `.env` as needed (see below).  

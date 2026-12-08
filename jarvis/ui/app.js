@@ -238,11 +238,20 @@
       const payload = await res.json();
       if (!res.ok) throw new Error(payload.error || ("HTTP " + res.status));
       renderReply(payload);
+      let modelNote = "";
+      if (payload.model_badge) {
+        if (payload.model_status === "error") {
+          modelNote = " · model error";
+          if (payload.model_detail) modelNote += " (" + payload.model_detail + ")";
+        } else {
+          modelNote = " · model missing";
+        }
+      }
       setStatus(
         (payload.tool || "converse")
         + " · turns "
         + Math.ceil((payload.turns || []).length / 2)
-        + (payload.model_badge ? " · model missing" : "")
+        + modelNote
       );
       if (options.speak !== false && state.voice && !state.muted) {
         await state.voice.speakText(payload.spoken || "");
@@ -325,7 +334,7 @@
       if (!state.voiceConfigured) {
         showVoiceAlert(
           "VOICE UNAVAILABLE — ELEVENLABS_API_KEY missing. "
-          + "Copy jarvis/.env.example → jarvis/.env, set the key, chmod 600 .env, restart."
+          + "Copy jarvis/.env.example → jarvis/.env, set the key, keep the file private to your user, restart."
         );
         setReactor("idle");
         return;
@@ -455,7 +464,7 @@
       if (!state.voiceConfigured) {
         showVoiceAlert(
           "VOICE UNAVAILABLE — ELEVENLABS_API_KEY not configured. "
-          + "Copy jarvis/.env.example to jarvis/.env, set the key, run chmod 600 jarvis/.env, restart the server. "
+          + "Copy jarvis/.env.example to jarvis/.env, set the key, keep the file private to your user, restart the server. "
           + "Text ask still works; Mic/Space will keep shouting until a key is present."
         );
       } else if (health.voice && health.voice.warning) {

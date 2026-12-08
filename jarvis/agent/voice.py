@@ -75,8 +75,8 @@ def _require_key() -> str:
     if not key:
         raise VoiceError(
             "missing_key",
-            "ELEVENLABS_API_KEY is not set. Add it to jarvis/.env (chmod 600) — "
-            "see .env.example. Voice is unavailable until then.",
+            "ELEVENLABS_API_KEY is not set. Add it to jarvis/.env and keep that "
+            "file private to your user — see .env.example. Voice is unavailable until then.",
         )
     return key
 
