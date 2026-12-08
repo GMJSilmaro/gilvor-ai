@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>GILVOR</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div id="app">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <h1 class="brand-name">GILVOR</h1>
+      </div>
+      <p class="status-line" id="statusLine">Indexing vault…</p>
+    </header>
+
+    <aside class="panel panel-left" aria-label="Inspector">
+      <section class="panel-block">
+        <h2 class="panel-title">Inspector</h2>
+        <div id="inspector" class="inspector empty">
+          <p class="muted">Select a node to inspect.</p>
+        </div>
+      </section>
+      <section class="panel-block hubs-block">
+        <h2 class="panel-title">Top hubs</h2>
+        <ol id="hubList" class="hub-list"></ol>
+      </section>
+    </aside>
+
+    <main class="stage" aria-label="Knowledge graph">
+      <canvas id="graphCanvas" tabindex="0"></canvas>
+      <div class="stage-hint" id="stageHint">
+        Drag · scroll zoom · click focus · shift-click path
+      </div>
+      <div id="conversationDock" class="conversation-dock" aria-live="polite">
+        <div class="spoken-line">
+          <span id="modelBadge" class="model-badge hidden" title="LLM unavailable">model missing</span>
+          <p id="spokenLine" class="spoken-text">Ask GILVOR below — tools return a spoken line plus a card.</p>
+        </div>
+        <div id="cardStack" class="card-stack"></div>
+      </div>
+    </main>
+
+    <aside class="panel panel-right" aria-label="Filters and reactor">
+      <section class="panel-block">
+        <h2 class="panel-title">Filters</h2>
+        <div id="filterPanel" class="filter-panel"></div>
+      </section>
+      <section class="panel-block reactor-block">
+        <h2 class="panel-title">Reactor</h2>
+        <div
+          id="reactor"
+          class="reactor state-idle"
+          data-state="idle"
+          aria-live="polite"
+          aria-label="Reactor idle"
+        >
+          <div class="reactor-ring ring-outer"></div>
+          <div class="reactor-ring ring-mid"></div>
+          <div class="reactor-core"></div>
+          <span class="reactor-label" id="reactorLabel">idle</span>
+        </div>
+        <div class="mic-meter" aria-hidden="true">
+          <div id="micBars" class="mic-bars"></div>
+        </div>
+        <p class="live-caption" id="liveCaption"></p>
+        <div class="reactor-states" role="group" aria-label="Reactor state">
+          <button type="button" class="chip active" data-reactor="idle" disabled>idle</button>
+          <button type="button" class="chip" data-reactor="listening" disabled>listening</button>
+          <button type="button" class="chip" data-reactor="thinking" disabled>thinking</button>
+          <button type="button" class="chip" data-reactor="speaking" disabled>speaking</button>
+        </div>
+      </section>
+    </aside>
+
+    <div id="voiceAlert" class="voice-alert hidden" role="alert" aria-live="assertive"></div>
+
+    <footer class="askbar" aria-label="Ask GILVOR">
+      <div class="askbar-inner">
+        <label class="sr-only" for="askInput">Ask</label>
+        <input
+          id="askInput"
+          type="text"
+          autocomplete="off"
+          placeholder="Ask GILVOR…"
+        />
+        <div class="ask-actions">
+          <button type="button" class="icon-btn" id="btnMic" title="Mic / barge-in (Space)">Mic</button>
+          <button type="button" class="icon-btn" id="btnMute" title="Mute TTS">Mute</button>
+          <button type="button" class="icon-btn" id="btnBrief" title="Brief me">Brief</button>
+          <button type="button" class="icon-btn" id="btnPlan" title="Plan day">Plan</button>
+          <button type="button" class="icon-btn" id="btnMemory" title="Memory">Memory</button>
+        </div>
+      </div>
+      <p class="ask-rotator" id="askRotator" aria-hidden="true"></p>
+    </footer>
+  </div>
+
+  <script src="/graph.js"></script>
+  <script src="/voice.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>
