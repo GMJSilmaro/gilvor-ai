@@ -62,14 +62,20 @@
           <div class="reactor-core"></div>
           <span class="reactor-label" id="reactorLabel">idle</span>
         </div>
-        <div class="reactor-states" role="group" aria-label="Reactor preview">
-          <button type="button" class="chip active" data-reactor="idle">idle</button>
-          <button type="button" class="chip" data-reactor="listening">listening</button>
-          <button type="button" class="chip" data-reactor="thinking">thinking</button>
-          <button type="button" class="chip" data-reactor="speaking">speaking</button>
+        <div class="mic-meter" aria-hidden="true">
+          <div id="micBars" class="mic-bars"></div>
+        </div>
+        <p class="live-caption" id="liveCaption"></p>
+        <div class="reactor-states" role="group" aria-label="Reactor state">
+          <button type="button" class="chip active" data-reactor="idle" disabled>idle</button>
+          <button type="button" class="chip" data-reactor="listening" disabled>listening</button>
+          <button type="button" class="chip" data-reactor="thinking" disabled>thinking</button>
+          <button type="button" class="chip" data-reactor="speaking" disabled>speaking</button>
         </div>
       </section>
     </aside>
+
+    <div id="voiceAlert" class="voice-alert hidden" role="alert" aria-live="assertive"></div>
 
     <footer class="askbar" aria-label="Ask GILVOR">
       <div class="askbar-inner">
@@ -81,8 +87,8 @@
           placeholder="Ask GILVOR…"
         />
         <div class="ask-actions">
-          <button type="button" class="icon-btn" id="btnMic" title="Mic (voice in Step 4)">Mic</button>
-          <button type="button" class="icon-btn" id="btnMute" title="Mute (UI)">Mute</button>
+          <button type="button" class="icon-btn" id="btnMic" title="Mic / barge-in (Space)">Mic</button>
+          <button type="button" class="icon-btn" id="btnMute" title="Mute TTS">Mute</button>
           <button type="button" class="icon-btn" id="btnBrief" title="Brief me">Brief</button>
           <button type="button" class="icon-btn" id="btnPlan" title="Plan day">Plan</button>
           <button type="button" class="icon-btn" id="btnMemory" title="Memory">Memory</button>
@@ -93,6 +99,7 @@
   </div>
 
   <script src="/graph.js"></script>
+  <script src="/voice.js"></script>
   <script src="/app.js"></script>
 </body>
 </html>

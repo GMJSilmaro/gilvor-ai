@@ -1,5 +1,5 @@
 /**
- * GILVOR shell — graph chrome + text ask → spoken line + tool cards.
+ * GILVOR shell — graph + text ask + voice reactor wiring.
  */
 (function () {
   "use strict";
@@ -21,6 +21,9 @@
     rotatorIndex: 0,
     session: "gilvor-" + Math.random().toString(36).slice(2, 10),
     asking: false,
+    voice: null,
+    voiceConfigured: false,
+    health: null,
   };
 
   function $(id) {
@@ -42,6 +45,18 @@
     document.querySelectorAll(".reactor-states .chip").forEach(function (chip) {
       chip.classList.toggle("active", chip.dataset.reactor === mode);
     });
+  }
+
+  function showVoiceAlert(message) {
+    const el = $("voiceAlert");
+    el.textContent = message;
+    el.classList.remove("hidden");
+  }
+
+  function clearVoiceAlert() {
+    const el = $("voiceAlert");
+    el.textContent = "";
+    el.classList.add("hidden");
   }
 
   function renderInspector(node, meta) {
@@ -133,14 +148,6 @@
     });
   }
 
-  function wireReactorChips() {
-    document.querySelectorAll(".reactor-states .chip").forEach(function (chip) {
-      chip.addEventListener("click", function () {
-        setReactor(chip.dataset.reactor);
-      });
-    });
-  }
-
   function setModelBadge(show, status) {
     const badge = $("modelBadge");
     if (!show) {
@@ -212,7 +219,8 @@
     stack.appendChild(el);
   }
 
-  async function ask(text) {
+  async function ask(text, opts) {
+    const options = opts || {};
     const cleaned = (text || "").trim();
     if (!cleaned || state.asking) return;
     state.asking = true;
@@ -236,10 +244,17 @@
         + Math.ceil((payload.turns || []).length / 2)
         + (payload.model_badge ? " · model missing" : "")
       );
-      setReactor("idle");
+      if (options.speak !== false && state.voice && !state.muted) {
+        await state.voice.speakText(payload.spoken || "");
+      } else {
+        setReactor("idle");
+      }
     } catch (err) {
       setReactor("idle");
       setStatus("Ask failed: " + err.message);
+      if (err.message && /model/i.test(err.message)) {
+        showVoiceAlert("MODEL UNAVAILABLE — " + err.message);
+      }
       renderReply({
         spoken: "Request failed.",
         tool: "error",
@@ -254,6 +269,106 @@
     } finally {
       state.asking = false;
     }
+  }
+
+  function initMicBars() {
+    const host = $("micBars");
+    host.innerHTML = "";
+    for (let i = 0; i < 12; i += 1) {
+      host.appendChild(document.createElement("span"));
+    }
+  }
+
+  function paintMicBars(level) {
+    const bars = $("micBars").querySelectorAll("span");
+    const n = bars.length;
+    const lit = Math.max(0, Math.min(n, Math.round(level * n * 8)));
+    for (let i = 0; i < n; i += 1) {
+      const h = 12 + ((i + 1) / n) * 88 * Math.min(1, level * 6);
+      bars[i].style.height = (i < lit ? h : 12) + "%";
+      bars[i].classList.toggle("on", i < lit);
+    }
+  }
+
+  function wireVoice() {
+    initMicBars();
+    const caption = $("liveCaption");
+    const micBtn = $("btnMic");
+
+    state.voice = new window.GilvorVoice.VoiceController({
+      state: function (payload) {
+        setReactor(payload.state || "idle");
+        micBtn.classList.toggle("listening", payload.state === "listening");
+      },
+      level: function (payload) {
+        paintMicBars(payload.level || 0);
+      },
+      caption: function (payload) {
+        caption.textContent = payload.text || "";
+        caption.classList.toggle("active", !!payload.text);
+      },
+      transcript: function (payload) {
+        clearVoiceAlert();
+        $("askInput").value = payload.text || "";
+        ask(payload.text, { speak: true });
+      },
+      error: function (payload) {
+        showVoiceAlert(payload.message || "VOICE ERROR");
+        setStatus(payload.message || "Voice error");
+        setReactor("idle");
+        micBtn.classList.remove("listening");
+      },
+    });
+
+    micBtn.addEventListener("click", function () {
+      clearVoiceAlert();
+      if (!state.voiceConfigured) {
+        showVoiceAlert(
+          "VOICE UNAVAILABLE — ELEVENLABS_API_KEY missing. "
+          + "Copy jarvis/.env.example → jarvis/.env, set the key, chmod 600 .env, restart."
+        );
+        setReactor("idle");
+        return;
+      }
+      state.voice.toggleListening();
+    });
+
+    $("btnMute").addEventListener("click", function () {
+      state.muted = !state.muted;
+      $("btnMute").classList.toggle("active", state.muted);
+      if (state.voice) state.voice.setMuted(state.muted);
+      setStatus(state.muted ? "Muted (TTS off)" : "Unmuted");
+    });
+
+    window.addEventListener("keydown", function (ev) {
+      const tag = (ev.target && ev.target.tagName) || "";
+      const typing = tag === "INPUT" || tag === "TEXTAREA";
+      if (ev.code === "Escape") {
+        ev.preventDefault();
+        if (state.voice && state.voice.speaking) {
+          state.voice.stopSpeaking(true);
+          return;
+        }
+        if (!state.voiceConfigured) {
+          showVoiceAlert(
+            "VOICE UNAVAILABLE — ELEVENLABS_API_KEY missing. See jarvis/.env.example."
+          );
+          return;
+        }
+        if (state.voice) state.voice.bargeIn();
+        return;
+      }
+      if (ev.code === "Space" && !typing) {
+        ev.preventDefault();
+        if (!state.voiceConfigured) {
+          showVoiceAlert(
+            "VOICE UNAVAILABLE — ELEVENLABS_API_KEY missing. See jarvis/.env.example."
+          );
+          return;
+        }
+        if (state.voice) state.voice.bargeIn();
+      }
+    });
   }
 
   function wireAskBar() {
@@ -275,32 +390,17 @@
       ev.preventDefault();
       const value = input.value;
       input.value = "";
-      ask(value);
+      ask(value, { speak: true });
     });
 
-    $("btnMic").addEventListener("click", function () {
-      setReactor("listening");
-      setStatus("Mic UI only — voice arrives in Step 4");
-    });
-    $("btnMute").addEventListener("click", function () {
-      state.muted = !state.muted;
-      $("btnMute").classList.toggle("active", state.muted);
-      setStatus(state.muted ? "Muted (UI)" : "Unmuted (UI)");
-    });
     $("btnBrief").addEventListener("click", function () {
-      input.value = "Brief me on today’s client work";
-      ask(input.value);
-      input.value = "";
+      ask("Brief me on today’s client work", { speak: true });
     });
     $("btnPlan").addEventListener("click", function () {
-      input.value = "Plan my day across ISMS Finden, BIR EIS, FSM SAS&ME";
-      ask(input.value);
-      input.value = "";
+      ask("Plan my day across ISMS Finden, BIR EIS, FSM SAS&ME", { speak: true });
     });
     $("btnMemory").addEventListener("click", function () {
-      input.value = "Show memory";
-      ask(input.value);
-      input.value = "";
+      ask("Show memory", { speak: true });
     });
   }
 
@@ -322,8 +422,8 @@
   }
 
   async function boot() {
-    wireReactorChips();
     wireAskBar();
+    wireVoice();
     setReactor("idle");
 
     try {
@@ -335,18 +435,32 @@
       renderFilters(payload.counts || {});
       renderHubs(payload.hubs || []);
       initGraph(payload);
-      const demo = payload.demo ? "demo" : "live";
-      setStatus(
-        "Vault ready · " + payload.total + " nodes · " + (payload.edges || []).length
-        + " edges · " + demo
-      );
 
       const health = await fetch("/api/health").then(function (r) {
         return r.json();
       }).catch(function () {
         return {};
       });
+      state.health = health;
+      state.voiceConfigured = !!health.voice_configured;
       setModelBadge(!health.llm_configured, "missing");
+
+      const demo = payload.demo ? "demo" : "live";
+      setStatus(
+        "Vault ready · " + payload.total + " nodes · "
+        + (payload.edges || []).length + " edges · " + demo
+        + (state.voiceConfigured ? " · voice ready" : " · voice key missing")
+      );
+
+      if (!state.voiceConfigured) {
+        showVoiceAlert(
+          "VOICE UNAVAILABLE — ELEVENLABS_API_KEY not configured. "
+          + "Copy jarvis/.env.example to jarvis/.env, set the key, run chmod 600 jarvis/.env, restart the server. "
+          + "Text ask still works; Mic/Space will keep shouting until a key is present."
+        );
+      } else if (health.voice && health.voice.warning) {
+        showVoiceAlert("VOICE WARNING — " + health.voice.warning);
+      }
     } catch (err) {
       setStatus("Failed to load graph: " + err.message);
       renderInspector(null);

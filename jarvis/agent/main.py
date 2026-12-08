@@ -1,4 +1,4 @@
-"""GILVOR local HTTP server — UI, vault graph, and text ask API (stdlib only)."""
+"""GILVOR local HTTP server — UI, vault, ask, and ElevenLabs voice (stdlib only)."""
 
 from __future__ import annotations
 
@@ -11,12 +11,18 @@ from urllib.parse import urlparse
 
 from agent.conversation import handle_ask
 from agent.data import JARVIS_ROOT, is_demo, llm_env_hint
+from agent.envfile import load_dotenv
 from agent.llm import llm_configured
 from agent.vault import index_to_graph, index_vault
+from agent.voice import VoiceError, listen as voice_listen
+from agent.voice import speak as voice_speak
+from agent.voice import voice_configured, voice_status
 
 UI_ROOT = JARVIS_ROOT / "ui"
 DEFAULT_HOST = "127.0.0.1"
 DEFAULT_PORT = 8765
+MAX_JSON_BYTES = 256_000
+MAX_AUDIO_BYTES = 12 * 1024 * 1024
 
 
 def _load_graph_payload() -> dict:
@@ -27,9 +33,9 @@ def _load_graph_payload() -> dict:
 
 
 class GilvorHandler(BaseHTTPRequestHandler):
-    """Serve ui/ static files, /api/graph, and POST /api/ask."""
+    """Static UI + /api/graph + /api/ask + /api/speak + /api/listen."""
 
-    server_version = "GILVOR/0.3"
+    server_version = "GILVOR/0.4"
 
     def log_message(self, fmt: str, *args) -> None:
         sys.stderr.write("%s - %s\n" % (self.address_string(), fmt % args))
@@ -47,13 +53,18 @@ class GilvorHandler(BaseHTTPRequestHandler):
         body = json.dumps(payload, ensure_ascii=False, indent=2).encode("utf-8")
         self._send(code, body, "application/json; charset=utf-8")
 
-    def _read_json(self) -> dict:
+    def _read_body(self, max_bytes: int) -> bytes:
         length = int(self.headers.get("Content-Length", "0") or "0")
         if length <= 0:
-            return {}
-        if length > 256_000:
+            return b""
+        if length > max_bytes:
             raise ValueError("body too large")
-        raw = self.rfile.read(length)
+        return self.rfile.read(length)
+
+    def _read_json(self) -> dict:
+        raw = self._read_body(MAX_JSON_BYTES)
+        if not raw:
+            return {}
         return json.loads(raw.decode("utf-8"))
 
     def _safe_ui_path(self, url_path: str) -> Path | None:
@@ -71,7 +82,10 @@ class GilvorHandler(BaseHTTPRequestHandler):
         self.send_response(204)
         self.send_header("Access-Control-Allow-Origin", "*")
         self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
-        self.send_header("Access-Control-Allow-Headers", "Content-Type, X-GILVOR-Session")
+        self.send_header(
+            "Access-Control-Allow-Headers",
+            "Content-Type, X-GILVOR-Session",
+        )
         self.end_headers()
 
     def do_GET(self) -> None:  # noqa: N802
@@ -86,6 +100,7 @@ class GilvorHandler(BaseHTTPRequestHandler):
             return
 
         if path == "/api/health":
+            vs = voice_status()
             self._send_json(
                 200,
                 {
@@ -93,6 +108,15 @@ class GilvorHandler(BaseHTTPRequestHandler):
                     "demo": is_demo(),
                     "llm_configured": llm_configured(),
                     "llm_hint": llm_env_hint(),
+                    "voice_configured": vs.configured,
+                    "voice": {
+                        "configured": vs.configured,
+                        "stt_model": vs.stt_model,
+                        "tts_model": vs.tts_model,
+                        "voice_id": vs.voice_id,
+                        "detail": vs.detail,
+                        "warning": vs.warning,
+                    },
                 },
             )
             return
@@ -121,10 +145,18 @@ class GilvorHandler(BaseHTTPRequestHandler):
         parsed = urlparse(self.path)
         path = parsed.path or "/"
 
-        if path != "/api/ask":
-            self._send_json(404, {"error": "not found"})
+        if path == "/api/ask":
+            self._handle_ask()
             return
+        if path == "/api/speak":
+            self._handle_speak()
+            return
+        if path == "/api/listen":
+            self._handle_listen()
+            return
+        self._send_json(404, {"error": "not found"})
 
+    def _handle_ask(self) -> None:
         try:
             payload = self._read_json()
         except (ValueError, json.JSONDecodeError) as exc:
@@ -139,13 +171,56 @@ class GilvorHandler(BaseHTTPRequestHandler):
         )
         try:
             result = handle_ask(text, session_id=session_id)
-        except Exception as exc:  # noqa: BLE001 — return error card to UI
-            self._send_json(500, {"error": str(exc), "spoken": "Something failed.", "card": {}})
+        except Exception as exc:  # noqa: BLE001
+            self._send_json(
+                500,
+                {"error": str(exc), "spoken": "Something failed.", "card": {}},
+            )
+            return
+        self._send_json(200, result)
+
+    def _handle_speak(self) -> None:
+        try:
+            payload = self._read_json()
+        except (ValueError, json.JSONDecodeError) as exc:
+            self._send_json(400, {"error": str(exc), "code": "bad_json"})
+            return
+        text = str(payload.get("text") or "")
+        try:
+            mp3 = voice_speak(text)
+        except VoiceError as exc:
+            self._send_json(503, {"error": exc.message, "code": exc.code})
+            return
+        self._send(200, mp3, "audio/mpeg")
+
+    def _handle_listen(self) -> None:
+        try:
+            audio = self._read_body(MAX_AUDIO_BYTES)
+        except ValueError as exc:
+            self._send_json(400, {"error": str(exc), "code": "too_large"})
+            return
+        content_type = (self.headers.get("Content-Type") or "audio/webm").split(";")[0]
+        filename = "utterance.webm"
+        if "ogg" in content_type:
+            filename = "utterance.ogg"
+        elif "mp4" in content_type or "m4a" in content_type:
+            filename = "utterance.m4a"
+        elif "wav" in content_type:
+            filename = "utterance.wav"
+        try:
+            result = voice_listen(
+                audio,
+                content_type=content_type,
+                filename=filename,
+            )
+        except VoiceError as exc:
+            self._send_json(503, {"error": exc.message, "code": exc.code})
             return
         self._send_json(200, result)
 
 
 def main(argv: list[str] | None = None) -> int:
+    load_dotenv()
     args = list(sys.argv[1:] if argv is None else argv)
     host = DEFAULT_HOST
     port = DEFAULT_PORT
@@ -158,12 +233,20 @@ def main(argv: list[str] | None = None) -> int:
         print(f"UI root missing: {UI_ROOT}", file=sys.stderr)
         return 1
 
+    vs = voice_status()
     server = ThreadingHTTPServer((host, port), GilvorHandler)
     print(f"GILVOR UI  http://{host}:{port}/")
     print(f"Graph API  http://{host}:{port}/api/graph")
     print(f"Ask API    http://{host}:{port}/api/ask")
+    print(f"Speak API  http://{host}:{port}/api/speak")
+    print(f"Listen API http://{host}:{port}/api/listen")
     print(f"Demo mode  {is_demo()}")
     print(f"LLM        {'configured' if llm_configured() else 'missing (score fallback)'}")
+    print(
+        f"Voice      {'configured' if voice_configured() else 'MISSING KEY — see .env.example'}"
+    )
+    if vs.warning:
+        print(f"Warning    {vs.warning}")
     try:
         server.serve_forever()
     except KeyboardInterrupt:
