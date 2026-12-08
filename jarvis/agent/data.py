@@ -16,6 +16,7 @@ JARVIS_ROOT = Path(__file__).resolve().parent.parent
 DEMO_FIXTURES = JARVIS_ROOT / "data" / "fixtures"
 MEMORY_DIR = JARVIS_ROOT / "memory"
 PROMPT_PATH = JARVIS_ROOT / "prompt.md"
+CLAUDE_PATH = JARVIS_ROOT / "CLAUDE.md"
 
 # Env placeholders for real vault roots (used when JARVIS_DEMO=0)
 ENV_VAULT_CLIENTS = "GILVOR_VAULT_CLIENTS"
@@ -66,6 +67,23 @@ def load_prompt() -> str:
     if PROMPT_PATH.is_file():
         return PROMPT_PATH.read_text(encoding="utf-8")
     return "You are GILVOR. Be calm, concise, and factual."
+
+
+def load_claude() -> str:
+    """Session identity — loaded every ask/LLM turn."""
+    if CLAUDE_PATH.is_file():
+        return CLAUDE_PATH.read_text(encoding="utf-8")
+    return (
+        "User: Gilbert Silmaro — Software Engineer / Technical Lead Consultant. "
+        "Clients: ISMS Finden, BIR EIS Projects, FSM SAS&ME. Pricing developing."
+    )
+
+
+def load_session_context() -> str:
+    """CLAUDE.md + prompt.md for every session."""
+    from agent.guardrails import session_system_prompt
+
+    return session_system_prompt(load_claude(), load_prompt())
 
 
 def _load_json(path: Path) -> dict[str, Any]:

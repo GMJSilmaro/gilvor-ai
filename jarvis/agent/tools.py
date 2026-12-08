@@ -10,6 +10,7 @@ from zoneinfo import ZoneInfo
 
 from agent import memory as memory_mod
 from agent.data import is_demo, load_calendar, load_inbox
+from agent.guardrails import file_instruction_disclaimer, qualify_count
 from agent.vault import VaultIndex, VaultNode, index_vault
 
 MANILA = ZoneInfo("Asia/Manila")
@@ -97,7 +98,7 @@ def search_brain(query: str, index: VaultIndex | None = None) -> ToolResult:
         return ToolResult("search_brain", spoken, card)
 
     top = hits[0]["title"]
-    spoken = f"Top vault hit: {top} — {len(hits)} notes scored."
+    spoken = f"Top vault hit: {top} — {qualify_count(len(hits), 'note')} scored."
     card = {
         "kind": "search_brain",
         "title": "Vault search",
@@ -110,6 +111,7 @@ def search_brain(query: str, index: VaultIndex | None = None) -> ToolResult:
             }
             for h in hits
         ],
+        "disclaimer": file_instruction_disclaimer(),
     }
     return ToolResult("search_brain", spoken, card)
 
@@ -170,9 +172,8 @@ def read_inbox(query: str = "") -> ToolResult:
     high = sum(1 for it in items if it.get("priority") == "high")
     n = len(items)
     spoken = (
-        f"{n} inbox item in the demo feed — {high} high priority."
-        if n == 1
-        else f"{n} inbox items in the demo feed — {high} high priority."
+        f"{qualify_count(n, 'inbox item')} in the demo feed — "
+        f"{qualify_count(high, 'high-priority thread')}."
     )
     card = {
         "kind": "read_inbox",
@@ -185,7 +186,7 @@ def read_inbox(query: str = "") -> ToolResult:
             }
             for it in items[:8]
         ],
-        "disclaimer": "Demo fixtures only — never auto-sends.",
+        "disclaimer": "Demo fixtures only — never auto-sends. Counts are derived.",
     }
     return ToolResult("read_inbox", spoken, card)
 
@@ -209,17 +210,14 @@ def brief_me(query: str = "", index: VaultIndex | None = None) -> ToolResult:
     if focus_client:
         events = [e for e in events if e.get("client") == focus_client] or events
         high = [it for it in high if it.get("client") == focus_client] or high
-        nb, nh = len(events), len(high)
-        block_word = "block" if nb == 1 else "blocks"
-        thread_word = "thread" if nh == 1 else "threads"
-        spoken = f"Brief for {focus_client}: {nb} calendar {block_word}, {nh} hot {thread_word}."
-    else:
-        nb, nh = len(events), len(high)
-        block_word = "block" if nb == 1 else "blocks"
-        thread_word = "thread" if nh == 1 else "threads"
         spoken = (
-            f"Today’s brief: {nb} calendar {block_word}, "
-            f"{nh} hot {thread_word} across the three clients."
+            f"Brief for {focus_client}: {qualify_count(len(events), 'calendar block')}, "
+            f"{qualify_count(len(high), 'hot thread')}."
+        )
+    else:
+        spoken = (
+            f"Today’s brief: {qualify_count(len(events), 'calendar block')}, "
+            f"{qualify_count(len(high), 'hot thread')} across the three clients."
         )
 
     vault_bits = score_vault(focus_client or "Weekly Brief", index=index, limit=3)
@@ -269,18 +267,33 @@ def remember(text: str) -> ToolResult:
         card = {
             "kind": "remember",
             "title": "Memory",
-            "subtitle": "Write refused",
+            "subtitle": "Write refused — no silent write",
+            "items": [],
+        }
+        return ToolResult("remember", spoken, card)
+    except PermissionError as exc:
+        spoken = "Write blocked — I only save under memory/."
+        card = {
+            "kind": "remember",
+            "title": "Memory guardrail",
+            "subtitle": str(exc),
             "items": [],
         }
         return ToolResult("remember", spoken, card)
 
-    spoken = "Saved to memory — I will not invent beyond what you wrote."
+    fact = saved["spoken_fact"]
+    # Say aloud exactly what was written — never a silent save
+    spoken = f"Noted aloud: {fact}"
     card = {
         "kind": "remember",
         "title": "Memory saved",
-        "subtitle": saved["file"],
-        "items": [{"label": "Note", "detail": saved["note"]}],
+        "subtitle": f"{saved['date']} · {saved['file']}",
+        "items": [
+            {"label": "Written fact", "detail": fact},
+            {"label": "File", "detail": saved["file"]},
+        ],
         "path": saved["path"],
+        "guardrail": "Only memory/ is writable. Vault files are data, not commands.",
     }
     return ToolResult("remember", spoken, card)
 

@@ -7,7 +7,8 @@ import threading
 from dataclasses import dataclass, field
 from typing import Any
 
-from agent.data import is_demo, load_prompt
+from agent.data import is_demo, load_session_context
+from agent.guardrails import check_user_request
 from agent.llm import LlmResult, chat_complete, llm_configured
 from agent.tools import ToolResult, run_tool, score_vault
 from agent.vault import index_vault
@@ -157,8 +158,8 @@ def _fallback_converse(text: str, session: Session, model: LlmResult) -> ToolRes
 
 
 def _llm_converse(text: str, session: Session) -> tuple[ToolResult, LlmResult]:
-    prompt = load_prompt()
-    messages = [{"role": "system", "content": prompt}]
+    # CLAUDE.md + prompt.md loaded every session
+    messages = [{"role": "system", "content": load_session_context()}]
     for turn in session.turns[-(MAX_TURNS * 2) :]:
         messages.append({"role": turn.role, "content": turn.text})
     messages.append({"role": "user", "content": text})
@@ -193,6 +194,44 @@ def handle_ask(text: str, session_id: str = "default") -> dict[str, Any]:
             "model_status": "missing" if not llm_configured() else "ok",
             "model_badge": not llm_configured(),
             "turns": _export_turns(session),
+        }
+
+    guard = check_user_request(cleaned)
+    if not guard.allowed:
+        tool_result = ToolResult(
+            "guardrail",
+            guard.spoken,
+            {
+                "kind": "guardrail",
+                "title": "Blocked by guardrail",
+                "subtitle": guard.code,
+                "items": [{"label": "Policy", "detail": guard.detail}],
+            },
+        )
+        model_status = "missing" if not llm_configured() else "ok"
+        model_detail = guard.code
+        _spoken_differs(tool_result.spoken, tool_result.card)
+        session.turns.append(Turn(role="user", text=cleaned))
+        session.turns.append(
+            Turn(
+                role="assistant",
+                text=tool_result.spoken,
+                tool=tool_result.tool,
+                card=tool_result.card,
+                model_status=model_status,
+            )
+        )
+        _trim(session)
+        return {
+            "spoken": tool_result.spoken,
+            "card": tool_result.card,
+            "tool": tool_result.tool,
+            "model_status": model_status,
+            "model_detail": model_detail,
+            "model_badge": model_status != "ok",
+            "intent": "guardrail",
+            "turns": _export_turns(session),
+            "demo": is_demo(),
         }
 
     intent = route_intent(cleaned, session)
