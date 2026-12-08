@@ -1,0 +1,9 @@
+# Local secrets — never commit
+.env
+.env.*
+!.env.example
+
+# Generator skip-decoy artifacts (recreated by data/generate_fixtures.py)
+data/fixtures/**/.git/
+data/fixtures/**/node_modules/
+data/fixtures/Notes/oversized-dump.md
