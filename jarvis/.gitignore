@@ -7,6 +7,10 @@
 __pycache__/
 *.py[cod]
 
+# Runtime memory notes (keep folder)
+memory/*
+!memory/.gitkeep
+
 # Generator skip-decoy artifacts (recreated by data/generate_fixtures.py)
 data/fixtures/**/.git/
 data/fixtures/**/node_modules/

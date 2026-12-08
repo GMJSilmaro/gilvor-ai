@@ -1,0 +1,66 @@
+{
+  "generated_for": "Gilbert Silmaro — demo only (no live APIs)",
+  "sources": ["WhatsApp", "ClickUp", "Microsoft Calendar", "Workfolio", "Trellis"],
+  "items": [
+    {
+      "id": "wa-101",
+      "source": "WhatsApp",
+      "from": "ISMS Finden — Mira",
+      "subject": "Workshop room change",
+      "preview": "Can we shift Thursday’s control-owner workshop to Boardroom B?",
+      "received": "2026-12-08T07:40:00+08:00",
+      "priority": "normal",
+      "client": "ISMS Finden"
+    },
+    {
+      "id": "cu-204",
+      "source": "ClickUp",
+      "from": "ClickUp",
+      "subject": "BIR EIS — Integration Spike overdue",
+      "preview": "Task “Integration Spikes” marked overdue; release checklist still open.",
+      "received": "2026-12-08T06:15:00+08:00",
+      "priority": "high",
+      "client": "BIR EIS Projects"
+    },
+    {
+      "id": "cal-11",
+      "source": "Microsoft Calendar",
+      "from": "Calendar",
+      "subject": "Reminder: FSM SAS&ME support cadence",
+      "preview": "Soft hold 14:00–14:30 Asia/Manila — confirm before inviting.",
+      "received": "2026-12-08T05:00:00+08:00",
+      "priority": "normal",
+      "client": "FSM SAS&ME"
+    },
+    {
+      "id": "wf-33",
+      "source": "Workfolio",
+      "from": "Workfolio",
+      "subject": "Case note draft ready",
+      "preview": "ISMS Finden discovery highlights ready to sync into Engagement Playbook.",
+      "received": "2026-12-07T21:10:00+08:00",
+      "priority": "low",
+      "client": "ISMS Finden"
+    },
+    {
+      "id": "tr-09",
+      "source": "Trellis",
+      "from": "Trellis",
+      "subject": "FSM backlog grooming board updated",
+      "preview": "Three cards moved to Ready — review before ClickUp promotion.",
+      "received": "2026-12-07T19:45:00+08:00",
+      "priority": "normal",
+      "client": "FSM SAS&ME"
+    },
+    {
+      "id": "wa-102",
+      "source": "WhatsApp",
+      "from": "BIR EIS — Anton",
+      "subject": "Ops handoff questions",
+      "preview": "Need your view on the ops handoff checklist before Friday.",
+      "received": "2026-12-07T18:20:00+08:00",
+      "priority": "high",
+      "client": "BIR EIS Projects"
+    }
+  ]
+}

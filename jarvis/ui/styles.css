@@ -257,6 +257,132 @@ body {
   color: rgba(127, 146, 154, 0.75);
   letter-spacing: 0.06em;
   pointer-events: none;
+  z-index: 2;
+}
+
+.conversation-dock {
+  position: absolute;
+  left: 1rem;
+  right: 1rem;
+  bottom: 2.1rem;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  max-height: 42%;
+  pointer-events: none;
+}
+
+.spoken-line {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.65rem;
+  pointer-events: none;
+}
+
+.spoken-text {
+  margin: 0;
+  padding: 0.65rem 0.85rem;
+  border: 1px solid var(--line);
+  background: rgba(7, 9, 12, 0.82);
+  color: var(--text);
+  font-size: 0.9rem;
+  line-height: 1.4;
+  max-width: 52rem;
+}
+
+.model-badge {
+  flex-shrink: 0;
+  margin-top: 0.35rem;
+  border: 1px solid rgba(248, 113, 113, 0.45);
+  color: #fca5a5;
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 0.28rem 0.45rem;
+  background: rgba(127, 29, 29, 0.25);
+}
+
+.model-badge.hidden {
+  display: none;
+}
+
+.card-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  overflow: auto;
+  pointer-events: auto;
+  max-height: 14rem;
+}
+
+.tool-card {
+  border: 1px solid var(--line);
+  background: rgba(12, 16, 22, 0.94);
+  padding: 0.75rem 0.9rem;
+  max-width: 40rem;
+}
+
+.tool-card .card-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  align-items: baseline;
+  margin-bottom: 0.45rem;
+}
+
+.tool-card .card-title {
+  margin: 0;
+  color: var(--cyan);
+  font-size: 0.85rem;
+}
+
+.tool-card .card-tool {
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.tool-card .card-sub {
+  margin: 0 0 0.55rem;
+  font-size: 0.72rem;
+  color: var(--muted);
+}
+
+.tool-card ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.tool-card li {
+  font-size: 0.78rem;
+  line-height: 1.35;
+  border-top: 1px solid rgba(148, 210, 220, 0.08);
+  padding-top: 0.35rem;
+}
+
+.tool-card li .label {
+  color: var(--text);
+  display: block;
+}
+
+.tool-card li .detail {
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+}
+
+.tool-card .card-note {
+  margin: 0.55rem 0 0;
+  font-size: 0.68rem;
+  color: var(--muted);
 }
 
 .filter-panel {

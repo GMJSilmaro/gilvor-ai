@@ -34,6 +34,13 @@
       <div class="stage-hint" id="stageHint">
         Drag · scroll zoom · click focus · shift-click path
       </div>
+      <div id="conversationDock" class="conversation-dock" aria-live="polite">
+        <div class="spoken-line">
+          <span id="modelBadge" class="model-badge hidden" title="LLM unavailable">model missing</span>
+          <p id="spokenLine" class="spoken-text">Ask GILVOR below — tools return a spoken line plus a card.</p>
+        </div>
+        <div id="cardStack" class="card-stack"></div>
+      </div>
     </main>
 
     <aside class="panel panel-right" aria-label="Filters and reactor">
@@ -74,11 +81,11 @@
           placeholder="Ask GILVOR…"
         />
         <div class="ask-actions">
-          <button type="button" class="icon-btn" id="btnMic" title="Mic (UI only)">Mic</button>
-          <button type="button" class="icon-btn" id="btnMute" title="Mute (UI only)">Mute</button>
-          <button type="button" class="icon-btn" id="btnBrief" title="Brief (UI only)">Brief</button>
-          <button type="button" class="icon-btn" id="btnPlan" title="Plan (UI only)">Plan</button>
-          <button type="button" class="icon-btn" id="btnMemory" title="Memory (UI only)">Memory</button>
+          <button type="button" class="icon-btn" id="btnMic" title="Mic (voice in Step 4)">Mic</button>
+          <button type="button" class="icon-btn" id="btnMute" title="Mute (UI)">Mute</button>
+          <button type="button" class="icon-btn" id="btnBrief" title="Brief me">Brief</button>
+          <button type="button" class="icon-btn" id="btnPlan" title="Plan day">Plan</button>
+          <button type="button" class="icon-btn" id="btnMemory" title="Memory">Memory</button>
         </div>
       </div>
       <p class="ask-rotator" id="askRotator" aria-hidden="true"></p>

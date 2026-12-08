@@ -1,4 +1,4 @@
-"""GILVOR local HTTP server — static UI + vault graph JSON (stdlib only)."""
+"""GILVOR local HTTP server — UI, vault graph, and text ask API (stdlib only)."""
 
 from __future__ import annotations
 
@@ -9,7 +9,9 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlparse
 
-from agent.data import JARVIS_ROOT, is_demo
+from agent.conversation import handle_ask
+from agent.data import JARVIS_ROOT, is_demo, llm_env_hint
+from agent.llm import llm_configured
 from agent.vault import index_to_graph, index_vault
 
 UI_ROOT = JARVIS_ROOT / "ui"
@@ -25,9 +27,9 @@ def _load_graph_payload() -> dict:
 
 
 class GilvorHandler(BaseHTTPRequestHandler):
-    """Serve ui/ static files and /api/graph from the live vault index."""
+    """Serve ui/ static files, /api/graph, and POST /api/ask."""
 
-    server_version = "GILVOR/0.2"
+    server_version = "GILVOR/0.3"
 
     def log_message(self, fmt: str, *args) -> None:
         sys.stderr.write("%s - %s\n" % (self.address_string(), fmt % args))
@@ -37,12 +39,22 @@ class GilvorHandler(BaseHTTPRequestHandler):
         self.send_header("Content-Type", content_type)
         self.send_header("Content-Length", str(len(body)))
         self.send_header("Cache-Control", "no-store")
+        self.send_header("Access-Control-Allow-Origin", "*")
         self.end_headers()
         self.wfile.write(body)
 
     def _send_json(self, code: int, payload: object) -> None:
         body = json.dumps(payload, ensure_ascii=False, indent=2).encode("utf-8")
         self._send(code, body, "application/json; charset=utf-8")
+
+    def _read_json(self) -> dict:
+        length = int(self.headers.get("Content-Length", "0") or "0")
+        if length <= 0:
+            return {}
+        if length > 256_000:
+            raise ValueError("body too large")
+        raw = self.rfile.read(length)
+        return json.loads(raw.decode("utf-8"))
 
     def _safe_ui_path(self, url_path: str) -> Path | None:
         rel = url_path.lstrip("/")
@@ -55,7 +67,14 @@ class GilvorHandler(BaseHTTPRequestHandler):
             return None
         return candidate
 
-    def do_GET(self) -> None:  # noqa: N802 — stdlib handler API
+    def do_OPTIONS(self) -> None:  # noqa: N802
+        self.send_response(204)
+        self.send_header("Access-Control-Allow-Origin", "*")
+        self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+        self.send_header("Access-Control-Allow-Headers", "Content-Type, X-GILVOR-Session")
+        self.end_headers()
+
+    def do_GET(self) -> None:  # noqa: N802
         parsed = urlparse(self.path)
         path = parsed.path or "/"
 
@@ -67,7 +86,15 @@ class GilvorHandler(BaseHTTPRequestHandler):
             return
 
         if path == "/api/health":
-            self._send_json(200, {"ok": True, "demo": is_demo()})
+            self._send_json(
+                200,
+                {
+                    "ok": True,
+                    "demo": is_demo(),
+                    "llm_configured": llm_configured(),
+                    "llm_hint": llm_env_hint(),
+                },
+            )
             return
 
         file_path = self._safe_ui_path(path)
@@ -90,12 +117,32 @@ class GilvorHandler(BaseHTTPRequestHandler):
             return
         self._send(200, body, content_type)
 
-    def do_OPTIONS(self) -> None:  # noqa: N802
-        self.send_response(204)
-        self.send_header("Access-Control-Allow-Origin", "*")
-        self.send_header("Access-Control-Allow-Methods", "GET, OPTIONS")
-        self.send_header("Access-Control-Allow-Headers", "Content-Type")
-        self.end_headers()
+    def do_POST(self) -> None:  # noqa: N802
+        parsed = urlparse(self.path)
+        path = parsed.path or "/"
+
+        if path != "/api/ask":
+            self._send_json(404, {"error": "not found"})
+            return
+
+        try:
+            payload = self._read_json()
+        except (ValueError, json.JSONDecodeError) as exc:
+            self._send_json(400, {"error": str(exc)})
+            return
+
+        text = str(payload.get("text") or payload.get("message") or "")
+        session_id = str(
+            payload.get("session")
+            or self.headers.get("X-GILVOR-Session")
+            or "default"
+        )
+        try:
+            result = handle_ask(text, session_id=session_id)
+        except Exception as exc:  # noqa: BLE001 — return error card to UI
+            self._send_json(500, {"error": str(exc), "spoken": "Something failed.", "card": {}})
+            return
+        self._send_json(200, result)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -114,7 +161,9 @@ def main(argv: list[str] | None = None) -> int:
     server = ThreadingHTTPServer((host, port), GilvorHandler)
     print(f"GILVOR UI  http://{host}:{port}/")
     print(f"Graph API  http://{host}:{port}/api/graph")
+    print(f"Ask API    http://{host}:{port}/api/ask")
     print(f"Demo mode  {is_demo()}")
+    print(f"LLM        {'configured' if llm_configured() else 'missing (score fallback)'}")
     try:
         server.serve_forever()
     except KeyboardInterrupt:
