@@ -3,6 +3,10 @@
 .env.*
 !.env.example
 
+# Python bytecode
+__pycache__/
+*.py[cod]
+
 # Generator skip-decoy artifacts (recreated by data/generate_fixtures.py)
 data/fixtures/**/.git/
 data/fixtures/**/node_modules/
