@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>GILVOR</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div id="app">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <h1 class="brand-name">GILVOR</h1>
+      </div>
+      <p class="status-line" id="statusLine">Indexing vault…</p>
+    </header>
+
+    <aside class="panel panel-left" aria-label="Inspector">
+      <section class="panel-block">
+        <h2 class="panel-title">Inspector</h2>
+        <div id="inspector" class="inspector empty">
+          <p class="muted">Select a node to inspect.</p>
+        </div>
+      </section>
+      <section class="panel-block hubs-block">
+        <h2 class="panel-title">Top hubs</h2>
+        <ol id="hubList" class="hub-list"></ol>
+      </section>
+    </aside>
+
+    <main class="stage" aria-label="Knowledge graph">
+      <canvas id="graphCanvas" tabindex="0"></canvas>
+      <div class="stage-hint" id="stageHint">
+        Drag · scroll zoom · click focus · shift-click path
+      </div>
+    </main>
+
+    <aside class="panel panel-right" aria-label="Filters and reactor">
+      <section class="panel-block">
+        <h2 class="panel-title">Filters</h2>
+        <div id="filterPanel" class="filter-panel"></div>
+      </section>
+      <section class="panel-block reactor-block">
+        <h2 class="panel-title">Reactor</h2>
+        <div
+          id="reactor"
+          class="reactor state-idle"
+          data-state="idle"
+          aria-live="polite"
+          aria-label="Reactor idle"
+        >
+          <div class="reactor-ring ring-outer"></div>
+          <div class="reactor-ring ring-mid"></div>
+          <div class="reactor-core"></div>
+          <span class="reactor-label" id="reactorLabel">idle</span>
+        </div>
+        <div class="reactor-states" role="group" aria-label="Reactor preview">
+          <button type="button" class="chip active" data-reactor="idle">idle</button>
+          <button type="button" class="chip" data-reactor="listening">listening</button>
+          <button type="button" class="chip" data-reactor="thinking">thinking</button>
+          <button type="button" class="chip" data-reactor="speaking">speaking</button>
+        </div>
+      </section>
+    </aside>
+
+    <footer class="askbar" aria-label="Ask GILVOR">
+      <div class="askbar-inner">
+        <label class="sr-only" for="askInput">Ask</label>
+        <input
+          id="askInput"
+          type="text"
+          autocomplete="off"
+          placeholder="Ask GILVOR…"
+        />
+        <div class="ask-actions">
+          <button type="button" class="icon-btn" id="btnMic" title="Mic (UI only)">Mic</button>
+          <button type="button" class="icon-btn" id="btnMute" title="Mute (UI only)">Mute</button>
+          <button type="button" class="icon-btn" id="btnBrief" title="Brief (UI only)">Brief</button>
+          <button type="button" class="icon-btn" id="btnPlan" title="Plan (UI only)">Plan</button>
+          <button type="button" class="icon-btn" id="btnMemory" title="Memory (UI only)">Memory</button>
+        </div>
+      </div>
+      <p class="ask-rotator" id="askRotator" aria-hidden="true"></p>
+    </footer>
+  </div>
+
+  <script src="/graph.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>

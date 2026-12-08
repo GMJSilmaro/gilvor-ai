@@ -168,6 +168,47 @@ def index_vault(roots: list[Path] | None = None) -> VaultIndex:
     return index
 
 
+def index_to_graph(index: VaultIndex) -> dict:
+    """Serialize a vault index for the graph UI JSON API."""
+    nodes = []
+    for key, node in index.nodes.items():
+        degree = index.degree(key)
+        nodes.append(
+            {
+                "id": key,
+                "title": node.title,
+                "type": node.file_type,
+                "degree": degree,
+                "path": str(node.path),
+                "size_bytes": node.size_bytes,
+            }
+        )
+    # Stable order helps deterministic layouts across reloads
+    nodes.sort(key=lambda n: (-n["degree"], n["title"].lower(), n["id"]))
+
+    seen_edges: set[tuple[str, str]] = set()
+    edges = []
+    for src, dst in index.edges:
+        a, b = (src, dst) if src <= dst else (dst, src)
+        pair = (a, b)
+        if pair in seen_edges:
+            continue
+        seen_edges.add(pair)
+        edges.append({"source": src, "target": dst})
+
+    hubs = [
+        {"id": key, "title": title, "degree": degree}
+        for title, degree, key in index.top_hubs(10)
+    ]
+    return {
+        "nodes": nodes,
+        "edges": edges,
+        "counts": index.counts_by_type(),
+        "hubs": hubs,
+        "total": len(nodes),
+    }
+
+
 def format_report(index: VaultIndex) -> str:
     """Human-readable counts-by-type and top-10 hubs."""
     lines: list[str] = []
