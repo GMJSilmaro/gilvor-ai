@@ -8,12 +8,10 @@ from __future__ import annotations
 import re
 from datetime import datetime, timezone
 from pathlib import Path
-from zoneinfo import ZoneInfo
 
 from agent.data import memory_dir
 from agent.guardrails import assert_memory_path
-
-MANILA = ZoneInfo("Asia/Manila")
+from agent.tz import MANILA
 
 
 def _slug(text: str) -> str:

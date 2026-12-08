@@ -6,14 +6,12 @@ import re
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Any
-from zoneinfo import ZoneInfo
 
 from agent import memory as memory_mod
 from agent.data import is_demo, load_calendar, load_inbox
 from agent.guardrails import file_instruction_disclaimer, qualify_count
+from agent.tz import MANILA
 from agent.vault import VaultIndex, VaultNode, index_vault
-
-MANILA = ZoneInfo("Asia/Manila")
 
 CLIENTS = ("ISMS Finden", "BIR EIS Projects", "FSM SAS&ME")
 DAY_TOOLS = (
