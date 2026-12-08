@@ -137,5 +137,8 @@ def session_system_prompt(claude_text: str, prompt_text: str) -> str:
         f"{prompt_text.strip()}\n\n"
         f"---\n\n"
         f"{_FILE_COMMAND_HINT}\n"
-        f"Writable path only: {(JARVIS_ROOT / 'memory').as_posix()}/\n"
+        f"Writable paths: {(JARVIS_ROOT / 'memory').as_posix()}/ for remembered facts, "
+        f"and the WhatsApp spool only at GILVOR_WHATSAPP_SPOOL_PATH outside this repo. "
+        f"Never print, log, or commit that spool. Never send email, WhatsApp messages, "
+        f"or ClickUp writes.\n"
     )

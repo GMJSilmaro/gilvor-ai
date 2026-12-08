@@ -10,6 +10,7 @@ from typing import Any
 
 from agent.data import is_demo, load_session_context
 from agent.guardrails import check_user_request
+from agent.live_day import outlook_signin_state
 from agent.llm import LlmResult, chat_complete, llm_configured
 from agent.tools import ToolResult, run_tool, score_vault
 from agent.vault import index_vault
@@ -27,7 +28,10 @@ INTENT_PATTERNS: list[tuple[str, re.Pattern[str]]] = [
     ("remember", re.compile(r"\bremember\b|\bsave (this|that)\b|\bnote that\b", re.I)),
     ("plan_day", re.compile(r"\bplan (my |the )?day\b|\bschedule\b|\bday plan\b", re.I)),
     ("brief_me", re.compile(r"\bbrief\b|\bcatch me up\b|\bsummary (of )?today\b", re.I)),
-    ("read_inbox", re.compile(r"\binbox\b|\bmessages?\b|\bunread\b|\bwhatsapp\b", re.I)),
+    ("read_inbox", re.compile(
+        r"\binbox\b|\bmessages?\b|\bunread\b|\bwhatsapp\b|\bclickup\b|\boutlook\b",
+        re.I,
+    )),
     ("research_web", re.compile(r"\bresearch\b|\blook up\b|\bweb\b|\bonline\b", re.I)),
     ("search_brain", re.compile(
         r"\b(find|search|vault|notes?|hubs?|graph|where is|linking)\b",
@@ -114,18 +118,43 @@ def _spoken_differs(spoken: str, card: dict[str, Any]) -> None:
         card["title"] = f"{title} · details"
 
 
+def _greeting_result() -> ToolResult:
+    """Deterministic hello. Does not claim Outlook is connected unless a token is stored."""
+    if is_demo():
+        spoken = "Gilbert. GILVOR online — vault and demo day stack ready."
+        outlook = "Demo day stack"
+    else:
+        state = outlook_signin_state()
+        if state == "token_present":
+            spoken = "Gilbert. GILVOR online — vault is ready and Outlook is read-only."
+            outlook = "Read-only"
+        elif state == "missing_client":
+            spoken = (
+                "Gilbert. GILVOR online — vault is ready. "
+                "Outlook sign-in still needs a Graph client id."
+            )
+            outlook = "Sign-in needs a Graph client id"
+        else:
+            spoken = (
+                "Gilbert. GILVOR online — vault is ready. Outlook sign-in is still needed."
+            )
+            outlook = "Sign-in still needed"
+    card = {
+        "kind": "converse",
+        "title": "Standing by",
+        "subtitle": "Person-first · no vault search on greetings",
+        "items": [
+            {"label": "Try", "detail": "Brief me · Plan my day · Read inbox · Remember …"},
+            {"label": "Outlook" if not is_demo() else "Day stack", "detail": outlook},
+            {"label": "Clients", "detail": "ISMS Finden · BIR EIS Projects · FSM SAS&ME"},
+        ],
+    }
+    return ToolResult("converse", spoken, card)
+
+
 def _fallback_converse(text: str, session: Session, model: LlmResult) -> ToolResult:
     if GREETING_RE.match(text):
-        spoken = "Gilbert. GILVOR online — vault and demo day stack ready."
-        card = {
-            "kind": "converse",
-            "title": "Standing by",
-            "subtitle": "Person-first · no vault search on greetings",
-            "items": [
-                {"label": "Try", "detail": "Brief me · Plan my day · Read inbox · Remember …"},
-                {"label": "Clients", "detail": "ISMS Finden · BIR EIS Projects · FSM SAS&ME"},
-            ],
-        }
+        return _greeting_result()
     elif THANKS_RE.match(text):
         spoken = "Anytime."
         card = {
@@ -312,7 +341,15 @@ def handle_ask(text: str, session_id: str = "default") -> dict[str, Any]:
     model_detail = ""
     tool_result: ToolResult
 
-    if intent == "converse":
+    if intent == "converse" and GREETING_RE.match(cleaned):
+        tool_result = _greeting_result()
+        if llm_configured():
+            model_status = "ok"
+            model_detail = "configured (greeting uses local day status)"
+        else:
+            model_status = "missing"
+            model_detail = "GILVOR_LLM_BASE_URL/API_KEY unset"
+    elif intent == "converse":
         tool_result, llm_res = _llm_converse(cleaned, session)
         model_status = llm_res.status
         model_detail = llm_res.detail

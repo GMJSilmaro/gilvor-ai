@@ -7,11 +7,20 @@ import mimetypes
 import sys
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import urlparse
+from urllib.parse import parse_qs, urlparse
 
 from agent.conversation import handle_ask
-from agent.data import JARVIS_ROOT, is_demo, llm_env_hint
+from agent.data import JARVIS_ROOT, day_source, is_demo, llm_env_hint
 from agent.envfile import load_dotenv
+from agent.live_clickup import announce_clickup_startup, clickup_token_present
+from agent.live_day import announce_outlook_startup, outlook_signin_state
+from agent.live_whatsapp import (
+    announce_whatsapp_startup,
+    handle_webhook_get,
+    handle_webhook_post,
+    spool_count,
+    whatsapp_config_present,
+)
 from agent.llm import llm_configured
 from agent.vault import index_to_graph, index_vault
 from agent.voice import VoiceError, listen as voice_listen
@@ -23,6 +32,8 @@ DEFAULT_HOST = "127.0.0.1"
 DEFAULT_PORT = 8765
 MAX_JSON_BYTES = 256_000
 MAX_AUDIO_BYTES = 12 * 1024 * 1024
+# History chunks are larger than an ask. Kept separate from MAX_JSON_BYTES.
+MAX_WEBHOOK_BYTES = 8 * 1024 * 1024
 
 
 def _load_graph_payload() -> dict:
@@ -38,7 +49,14 @@ class GilvorHandler(BaseHTTPRequestHandler):
     server_version = "GILVOR/0.4"
 
     def log_message(self, fmt: str, *args) -> None:
-        sys.stderr.write("%s - %s\n" % (self.address_string(), fmt % args))
+        # The verify request carries the token in the query string. Drop it.
+        safe = []
+        for arg in args:
+            text = str(arg)
+            if "/api/whatsapp/webhook" in text:
+                text = text.split("?", 1)[0]
+            safe.append(text)
+        sys.stderr.write("%s - %s\n" % (self.address_string(), fmt % tuple(safe)))
 
     def _send(self, code: int, body: bytes, content_type: str) -> None:
         self.send_response(code)
@@ -84,13 +102,17 @@ class GilvorHandler(BaseHTTPRequestHandler):
         self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
         self.send_header(
             "Access-Control-Allow-Headers",
-            "Content-Type, X-GILVOR-Session",
+            "Content-Type, X-GILVOR-Session, X-Hub-Signature-256",
         )
         self.end_headers()
 
     def do_GET(self) -> None:  # noqa: N802
         parsed = urlparse(self.path)
         path = parsed.path or "/"
+
+        if path == "/api/whatsapp/webhook":
+            self._handle_whatsapp_get(parsed)
+            return
 
         if path == "/api/graph":
             try:
@@ -109,6 +131,10 @@ class GilvorHandler(BaseHTTPRequestHandler):
                     "llm_configured": llm_configured(),
                     "llm_hint": llm_env_hint(),
                     "voice_configured": vs.configured,
+                    "outlook_signin": outlook_signin_state(),
+                    "clickup_token_present": clickup_token_present(),
+                    "whatsapp_configured": whatsapp_config_present(),
+                    "whatsapp_spool_count": spool_count(),
                     "voice": {
                         "configured": vs.configured,
                         "stt_model": vs.stt_model,
@@ -145,6 +171,9 @@ class GilvorHandler(BaseHTTPRequestHandler):
         parsed = urlparse(self.path)
         path = parsed.path or "/"
 
+        if path == "/api/whatsapp/webhook":
+            self._handle_whatsapp_post()
+            return
         if path == "/api/ask":
             self._handle_ask()
             return
@@ -155,6 +184,21 @@ class GilvorHandler(BaseHTTPRequestHandler):
             self._handle_listen()
             return
         self._send_json(404, {"error": "not found"})
+
+    def _handle_whatsapp_get(self, parsed) -> None:
+        query = parse_qs(parsed.query, keep_blank_values=False)
+        status, body, content_type = handle_webhook_get(query)
+        self._send(status, body.encode("utf-8"), content_type)
+
+    def _handle_whatsapp_post(self) -> None:
+        try:
+            raw = self._read_body(MAX_WEBHOOK_BYTES)
+        except ValueError:
+            self._send_json(413, {"error": "body too large"})
+            return
+        signature = self.headers.get("X-Hub-Signature-256", "")
+        status, payload = handle_webhook_post(raw, signature)
+        self._send_json(status, payload)
 
     def _handle_ask(self) -> None:
         try:
@@ -240,7 +284,12 @@ def main(argv: list[str] | None = None) -> int:
     print(f"Ask API    http://{host}:{port}/api/ask")
     print(f"Speak API  http://{host}:{port}/api/speak")
     print(f"Listen API http://{host}:{port}/api/listen")
+    print(f"WhatsApp   http://{host}:{port}/api/whatsapp/webhook")
     print(f"Demo mode  {is_demo()}")
+    if day_source() == "graph":
+        announce_outlook_startup()
+        announce_clickup_startup()
+        announce_whatsapp_startup()
     print(f"LLM        {'configured' if llm_configured() else 'missing (score fallback)'}")
     print(
         f"Voice      {'configured' if voice_configured() else 'MISSING KEY — see .env.example'}"
