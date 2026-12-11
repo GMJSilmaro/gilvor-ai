@@ -121,6 +121,9 @@ class GilvorHandler(BaseHTTPRequestHandler):
                 self._send_json(500, {"error": str(exc)})
             return
 
+        if path in ("/welcome", "/welcome/"):
+            path = "/welcome.html"
+
         if path == "/api/health":
             vs = voice_status()
             self._send_json(
@@ -280,6 +283,7 @@ def main(argv: list[str] | None = None) -> int:
     vs = voice_status()
     server = ThreadingHTTPServer((host, port), GilvorHandler)
     print(f"GILVOR UI  http://{host}:{port}/")
+    print(f"Welcome    http://{host}:{port}/welcome")
     print(f"Graph API  http://{host}:{port}/api/graph")
     print(f"Ask API    http://{host}:{port}/api/ask")
     print(f"Speak API  http://{host}:{port}/api/speak")

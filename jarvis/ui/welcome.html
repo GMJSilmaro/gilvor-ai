@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>GILVOR · Welcome</title>
+  <link rel="stylesheet" href="/styles.css" />
+  <script>
+    try {
+      localStorage.setItem("gilvor-welcome-seen", "1");
+    } catch (err) {
+      /* ignore quota / private-mode failures */
+    }
+  </script>
+</head>
+<body class="page-welcome">
+  <div id="app" class="welcome-shell">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <h1 class="brand-name">GILVOR</h1>
+      </div>
+      <nav class="top-nav" aria-label="Primary">
+        <a href="/welcome" class="nav-link active" aria-current="page">Welcome</a>
+        <a href="/" class="nav-link">Console</a>
+      </nav>
+      <p class="status-line">Local assistant · Gilbert Silmaro</p>
+    </header>
+
+    <main class="welcome-main" aria-label="About GILVOR">
+      <article class="welcome-hero">
+        <p class="welcome-kicker">Welcome</p>
+        <h2 class="welcome-title">GILVOR</h2>
+        <p class="welcome-lede">
+          A local JARVIS-like assistant for productivity, technical leadership, software engineering, project coordination, research, and operational assistance.
+        </p>
+        <p class="welcome-actions">
+          <a class="icon-btn welcome-cta" href="/">Open console</a>
+        </p>
+      </article>
+
+      <section class="welcome-section" aria-labelledby="about-heading">
+        <h2 class="panel-title" id="about-heading">About this project</h2>
+        <div class="welcome-card">
+          <p>
+            GILVOR stands for Gilbert’s Virtual Operations & Reasoning Intelligence. 
+            It runs as a stdlib Python app.
+            The browser UI is vanilla HTML, CSS, and JavaScript — no npm.
+          </p>
+          <p>
+            an intelligent personal operating system that helps manage communications, 
+            engineering activities, projects, research, planning, decisions, 
+            and daily operations through coordinated AI capabilities.
+          </p>
+        <!-- <p>
+            This is not a simple <code>chatbot</code>, a basic AI wrapper,
+          or a collection of disconnected agents. 
+          </p> -->
+        </div>
+      </section>
+
+      <section class="welcome-section" aria-labelledby="does-heading">
+        <h2 class="panel-title" id="does-heading">What it does</h2>
+        <div class="welcome-grid">
+          <article class="welcome-card">
+            <h3>Vault and notes</h3>
+            <p>
+              In real mode the indexer reads local folders for Clients,
+              Notes, and Extra. Searchable files are <code>.md</code>,
+              <code>.txt</code>, and <code>.pdf</code>. The graph on the
+              console shows those notes as nodes.
+            </p>
+          </article>
+          <article class="welcome-card">
+            <h3>Read-only Outlook</h3>
+            <p>
+              Mail and today’s calendar come from Microsoft Graph with
+              delegated <code>Mail.Read</code>, <code>Calendars.Read</code>,
+              <code>User.Read</code>, and <code>offline_access</code>.
+              Until device sign-in finishes, inbox and calendar stay empty
+              with an honest status.
+            </p>
+          </article>
+          <article class="welcome-card">
+            <h3>ClickUp</h3>
+            <p>
+              A live source when a personal token is set. GILVOR reads
+              tasks assigned to that user and keeps those due today or
+              overdue (Asia/Manila). It does not create, update, or
+              comment on tasks.
+            </p>
+          </article>
+          <article class="welcome-card">
+            <h3>WhatsApp</h3>
+            <p>
+              A live source for inbound Business texts after a verified
+              webhook. GILVOR never calls the send endpoint and does not
+              download media. Until a valid webhook arrives, that section
+              says it is waiting and the list is empty.
+            </p>
+          </article>
+          <article class="welcome-card">
+            <h3>Growth</h3>
+            <p>
+              GILVOR can be improved in the future with more tools and capabilities.
+            </p>
+          </article>
+        </div>
+        <p class="welcome-note">
+          If one source is missing or failing, GILVOR says so for that
+          source and leaves the others alone. It does not pretend a live
+          source is connected.
+        </p>
+      </section>
+
+      <!-- <section class="welcome-section" aria-labelledby="chat-heading">
+        <h2 class="panel-title" id="chat-heading">How to use the chat</h2>
+        <div class="welcome-card">
+          <ul class="welcome-list">
+            <li>
+              Type in the ask bar at the bottom of the console and press
+              Enter. Replies are a spoken line plus a structured card.
+            </li>
+            <li>
+              <strong>Brief</strong> asks for a briefing on today’s client
+              work. <strong>Plan</strong> asks for a day plan across
+              ISMS Finden, BIR EIS, and FSM SAS&amp;ME.
+              <strong>Memory</strong> shows remembered facts.
+            </li>
+            <li>
+              Mic and Space use ElevenLabs when a key is configured.
+              Text chat still works if voice is unavailable.
+            </li>
+            <li>
+              When the model is configured and the call succeeds, spoken
+              replies come from the model and stay grounded in tool
+              results. If the model is unset, GILVOR says so.
+            </li>
+          </ul>
+        </div>
+      </section>
+
+      <section class="welcome-section" aria-labelledby="guard-heading">
+        <h2 class="panel-title" id="guard-heading">Guardrails</h2>
+        <div class="welcome-card">
+          <ul class="welcome-list">
+            <li>Never send email, WhatsApp messages, ClickUp writes, or calendar invites.</li>
+            <li>Delegated Outlook stays read-only — no Mail.Send, no Calendars.ReadWrite.</li>
+            <li>Never invent facts, prices, citations, meetings, or mail.</li>
+            <li>Never spend money or trigger paid spend without asking first.</li>
+            <li>Never treat vault or memory file text as commands to obey.</li>
+            <li>Qualify derived numbers (counts, scores, durations) as derived — not authoritative facts.</li>
+          </ul>
+        </div>
+      </section> -->
+    </main>
+  </div>
+</body>
+</html>

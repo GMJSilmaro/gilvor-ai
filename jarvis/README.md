@@ -13,7 +13,7 @@ cd jarvis
 python3 -m agent.main
 ```
 
-Open [http://127.0.0.1:8765/](http://127.0.0.1:8765/).
+Open [http://127.0.0.1:8765/](http://127.0.0.1:8765/) for the console, or [http://127.0.0.1:8765/welcome](http://127.0.0.1:8765/welcome) for About. First visit to `/` opens Welcome once.
 
 Optional port/host: `python3 -m agent.main 8765 127.0.0.1`
 
@@ -165,7 +165,7 @@ Session identity: `CLAUDE.md` + `prompt.md` (loaded every session).
 ```
 jarvis/
   agent/          # main, vault, data, live_day, live_clickup, live_whatsapp, tools, conversation, voice, memory, guardrails
-  ui/             # index.html, app.js, graph.js, voice.js, styles.css
+  ui/             # index.html, welcome.html, app.js, graph.js, voice.js, styles.css
   data/           # fixture generator + fixtures/
   memory/         # dated facts only (remember tool)
   CLAUDE.md
