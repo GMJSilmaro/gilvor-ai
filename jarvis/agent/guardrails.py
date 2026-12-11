@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import re
 from dataclasses import dataclass
 from pathlib import Path
@@ -129,16 +130,93 @@ def file_instruction_disclaimer() -> str:
     return _FILE_COMMAND_HINT
 
 
+def work_root() -> Path | None:
+    """GILVOR_WORK_ROOT, or None when file writes must stay inside memory/."""
+    raw = os.environ.get("GILVOR_WORK_ROOT", "").strip().strip('"').strip("'")
+    if not raw:
+        return None
+    return Path(raw).expanduser().resolve()
+
+
+def is_under(path: Path, root: Path) -> bool:
+    try:
+        path.resolve().relative_to(root.resolve())
+    except (ValueError, OSError):
+        return False
+    return True
+
+
+def contained_write_roots() -> list[Path]:
+    """memory/ plus GILVOR_WORK_ROOT when that variable is set."""
+    roots = [memory_dir().resolve()]
+    extra = work_root()
+    if extra is not None:
+        roots.append(extra)
+    return roots
+
+
+_SECRET_TEXT = re.compile(
+    r"(?i)("
+    r"\.env\b|"
+    r"graph[_-]?token|"
+    r"\.secrets\b|"
+    r"whatsapp[_-]?spool|"
+    r"\bcookies\b|"
+    r"login data|"
+    r"web data|"
+    r"cookies\.sqlite|"
+    r"\bcredentials?\b|"
+    r"\bvaultcmd\b|"
+    r"\bcmdkey\b|"
+    r"\bdpapi\b|"
+    r"ntds\.dit|"
+    r"config[\\/]+sam\b"
+    r")"
+)
+
+
+def _configured_secret_paths() -> list[Path]:
+    found = [JARVIS_ROOT / ".env"]
+    for key in ("GILVOR_GRAPH_TOKEN_PATH", "GILVOR_WHATSAPP_SPOOL_PATH"):
+        raw = os.environ.get(key, "").strip().strip('"').strip("'")
+        if raw:
+            found.append(Path(raw).expanduser())
+    return found
+
+
+def is_secret_reference(text: str) -> bool:
+    """True when a command names .env, the Graph token, the spool, cookies, or credentials.
+
+    The reason returned to the user must stay generic. This function does not read the files.
+    """
+    raw = text or ""
+    if _SECRET_TEXT.search(raw):
+        return True
+    lowered = raw.replace("/", "\\").lower()
+    for path in _configured_secret_paths():
+        needle = str(path).replace("/", "\\").lower()
+        if needle and needle in lowered:
+            return True
+    return False
+
+
 def session_system_prompt(claude_text: str, prompt_text: str) -> str:
     """Compose system prompt loaded every session (CLAUDE.md + prompt.md)."""
+    work = work_root()
+    work_line = (
+        f" Computer writes outside memory/ are limited to {work.as_posix()} after authorize."
+        if work is not None
+        else " Computer writes outside memory/ stay blocked until GILVOR_WORK_ROOT is set and the user authorizes them."
+    )
     return (
         f"{claude_text.strip()}\n\n"
         f"---\n\n"
         f"{prompt_text.strip()}\n\n"
         f"---\n\n"
         f"{_FILE_COMMAND_HINT}\n"
-        f"Writable paths: {(JARVIS_ROOT / 'memory').as_posix()}/ for remembered facts, "
-        f"and the WhatsApp spool only at GILVOR_WHATSAPP_SPOOL_PATH outside this repo. "
-        f"Never print, log, or commit that spool. Never send email, WhatsApp messages, "
-        f"or ClickUp writes.\n"
+        f"Writable paths: {(JARVIS_ROOT / 'memory').as_posix()}/ for remembered facts."
+        f"{work_line} "
+        f"Never read or write jarvis/.env, the Graph token, the WhatsApp spool, browser cookies, "
+        f"or credential stores. Never print, log, or commit the spool at GILVOR_WHATSAPP_SPOOL_PATH. "
+        f"Never send email, WhatsApp messages, ClickUp writes, or calendar invites.\n"
     )

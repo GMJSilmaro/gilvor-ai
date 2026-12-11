@@ -11,6 +11,18 @@
   const SPEECH_THRESHOLD = 0.045;
   const MIN_SPEECH_MS = 280;
 
+  function rmsFrom(analyser) {
+    if (!analyser) return 0;
+    const data = new Uint8Array(analyser.fftSize);
+    analyser.getByteTimeDomainData(data);
+    let sum = 0;
+    for (let i = 0; i < data.length; i += 1) {
+      const v = (data[i] - 128) / 128;
+      sum += v * v;
+    }
+    return Math.sqrt(sum / data.length);
+  }
+
   function VoiceController(hooks) {
     this.hooks = hooks || {};
     this.stream = null;
@@ -27,7 +39,17 @@
     this.deaf = false;
     this.muted = false;
     this.audioEl = null;
+    this._cancelPlay = null;
     this.mimeType = "";
+    this.playbackCtx = null;
+    this.playbackAnalyser = null;
+    this.playbackSrc = null;
+    this.playbackTimer = null;
+    this.playbackLevel = 0;
+    this._speakQueue = [];
+    this._speakRunning = false;
+    this._speakEpoch = 0;
+    this._speakAbort = null;
   }
 
   VoiceController.prototype.setMuted = function setMuted(muted) {
@@ -80,15 +102,7 @@
   };
 
   VoiceController.prototype._level = function _level() {
-    if (!this.analyser) return 0;
-    const data = new Uint8Array(this.analyser.fftSize);
-    this.analyser.getByteTimeDomainData(data);
-    let sum = 0;
-    for (let i = 0; i < data.length; i += 1) {
-      const v = (data[i] - 128) / 128;
-      sum += v * v;
-    }
-    return Math.sqrt(sum / data.length);
+    return rmsFrom(this.analyser);
   };
 
   VoiceController.prototype._startLevelLoop = function _startLevelLoop() {
@@ -261,79 +275,262 @@
     }
   };
 
-  VoiceController.prototype.speakText = async function speakText(text) {
-    if (this.muted) {
-      this._emit("state", { state: "idle" });
-      return;
+  VoiceController.prototype._stopPlaybackMeter = function _stopPlaybackMeter() {
+    if (this.playbackTimer) {
+      clearInterval(this.playbackTimer);
+      this.playbackTimer = null;
     }
-    const cleaned = (text || "").trim();
-    if (!cleaned) {
-      this._emit("state", { state: "idle" });
-      return;
-    }
+  };
 
-    // Deaf while speaking
+  VoiceController.prototype._teardownAnalyser = function _teardownAnalyser() {
+    this._stopPlaybackMeter();
+    if (this.playbackSrc) {
+      try {
+        this.playbackSrc.disconnect();
+      } catch (_err) {
+        /* ignore */
+      }
+      this.playbackSrc = null;
+    }
+    if (this.playbackAnalyser) {
+      try {
+        this.playbackAnalyser.disconnect();
+      } catch (_err) {
+        /* ignore */
+      }
+      this.playbackAnalyser = null;
+    }
+    this.playbackLevel = 0;
+  };
+
+  VoiceController.prototype._startPlaybackMeter = function _startPlaybackMeter() {
+    const self = this;
+    this._stopPlaybackMeter();
+    this.playbackTimer = setInterval(function () {
+      const level = rmsFrom(self.playbackAnalyser);
+      self.playbackLevel = level;
+      self._emit("playback", { level: level });
+    }, LEVEL_INTERVAL_MS);
+  };
+
+  VoiceController.prototype._prepareAnalyser = async function _prepareAnalyser(audio) {
+    this._teardownAnalyser();
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return false;
+    try {
+      if (!this.playbackCtx) this.playbackCtx = new Ctx();
+      const ctx = this.playbackCtx;
+      if (ctx.state === "suspended") {
+        await Promise.race([
+          ctx.resume().catch(function () {}),
+          new Promise(function (resolve) {
+            setTimeout(resolve, 180);
+          }),
+        ]);
+      }
+      if (ctx.state !== "running") return false;
+      const src = ctx.createMediaElementSource(audio);
+      const analyser = ctx.createAnalyser();
+      analyser.fftSize = 1024;
+      analyser.smoothingTimeConstant = 0.8;
+      src.connect(analyser);
+      analyser.connect(ctx.destination);
+      this.playbackSrc = src;
+      this.playbackAnalyser = analyser;
+      return true;
+    } catch (_err) {
+      this._teardownAnalyser();
+      return false;
+    }
+  };
+
+  VoiceController.prototype.speakText = function speakText(text) {
+    const self = this;
+    const cleaned = (text || "").trim();
+    if (this.muted || !cleaned) {
+      if (!this._speakRunning) this._emit("state", { state: "idle" });
+      return Promise.resolve();
+    }
+    return new Promise(function (resolve) {
+      self._speakQueue.push({ text: cleaned, resolve: resolve });
+      self._drainSpeak();
+    });
+  };
+
+  VoiceController.prototype._drainSpeak = function _drainSpeak() {
+    if (this._speakRunning) return;
+    const job = this._speakQueue.shift();
+    if (!job) return;
+    this._speakRunning = true;
+    const self = this;
+    this._speakNow(job.text).then(function () {
+      self._speakRunning = false;
+      job.resolve();
+      self._drainSpeak();
+    }, function () {
+      self._speakRunning = false;
+      job.resolve();
+      self._drainSpeak();
+    });
+  };
+
+  VoiceController.prototype._speakNow = async function _speakNow(text) {
+    const epoch = this._speakEpoch;
+    const cleaned = (text || "").trim();
+    if (this.muted || !cleaned || epoch !== this._speakEpoch) return;
+
     if (this.listening) this.stopListening(false);
     this.deaf = true;
-    this.speaking = true;
-    this._emit("state", { state: "speaking" });
+    this._emit("state", { state: "thinking" });
     this._emit("caption", { text: cleaned, interim: false });
 
+    const ac = new AbortController();
+    this._speakAbort = ac;
     try {
       const res = await fetch("/api/speak", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ text: cleaned }),
+        signal: ac.signal,
       });
+      if (epoch !== this._speakEpoch) return;
       if (!res.ok) {
         const payload = await res.json().catch(function () {
           return {};
         });
         throw new Error(payload.error || ("HTTP " + res.status));
       }
+      const cache = res.headers.get("X-GILVOR-TTS-Cache");
+      if (cache) this._emit("cache", { status: cache });
       const buf = await res.arrayBuffer();
+      if (epoch !== this._speakEpoch) return;
+      if (!buf || buf.byteLength < 1) {
+        throw new Error("empty audio");
+      }
       const blob = new Blob([buf], { type: "audio/mpeg" });
       const url = URL.createObjectURL(blob);
-      await this._playUrl(url);
-      URL.revokeObjectURL(url);
+      try {
+        await this._playUrl(url, epoch);
+      } finally {
+        URL.revokeObjectURL(url);
+      }
     } catch (err) {
+      if (epoch !== this._speakEpoch) return;
+      if (err && err.name === "AbortError") return;
+      const message = err && err.message ? err.message : String(err);
+      const playback = /play|mp3|audio|blocked|not allowed|NotAllowed/i.test(message);
       this._loudError(
         "tts",
-        "VOICE UNAVAILABLE — " + (err && err.message ? err.message : String(err))
+        (playback ? "VOICE PLAYBACK FAILED — " : "VOICE UNAVAILABLE — ") + message
       );
     } finally {
+      if (this._speakAbort === ac) this._speakAbort = null;
+      this._teardownAnalyser();
       this.speaking = false;
       this.deaf = false;
-      if (!this.listening) this._emit("state", { state: "idle" });
+      if (
+        this._speakQueue.length === 0
+        && !this.listening
+        && epoch === this._speakEpoch
+      ) {
+        this._emit("state", { state: "idle" });
+      }
     }
   };
 
-  VoiceController.prototype._playUrl = function _playUrl(url) {
+  VoiceController.prototype._playUrl = function _playUrl(url, epoch) {
     const self = this;
-    return new Promise(function (resolve) {
-      self.stopSpeaking(false);
+    return new Promise(function (resolve, reject) {
+      if (self.audioEl) {
+        try {
+          self.audioEl.pause();
+          self.audioEl.src = "";
+        } catch (_err) {
+          /* ignore */
+        }
+        self.audioEl = null;
+      }
       const audio = new Audio(url);
       self.audioEl = audio;
-      audio.onended = function () {
-        self.audioEl = null;
+      let settled = false;
+
+      function finishOk() {
+        if (settled) return;
+        settled = true;
+        self._cancelPlay = null;
+        self._stopPlaybackMeter();
+        if (self.audioEl === audio) self.audioEl = null;
         resolve();
-      };
-      audio.onerror = function () {
-        self.audioEl = null;
-        self._loudError("tts", "VOICE PLAYBACK FAILED — cannot play mp3.");
-        resolve();
-      };
-      const playPromise = audio.play();
-      if (playPromise && typeof playPromise.catch === "function") {
-        playPromise.catch(function (err) {
-          self._loudError("tts", "VOICE PLAYBACK BLOCKED — " + err.message);
-          resolve();
-        });
       }
+
+      function finishErr(err) {
+        if (settled) return;
+        settled = true;
+        self._cancelPlay = null;
+        self.speaking = false;
+        self._stopPlaybackMeter();
+        if (self.audioEl === audio) {
+          try {
+            audio.pause();
+          } catch (_pauseErr) {
+            /* ignore */
+          }
+          self.audioEl = null;
+        }
+        reject(err instanceof Error ? err : new Error("playback failed"));
+      }
+
+      self._cancelPlay = finishOk;
+      audio.onended = finishOk;
+      audio.onerror = function () {
+        finishErr(new Error("cannot play mp3"));
+      };
+
+      function markSpeaking() {
+        if (settled || epoch !== self._speakEpoch) return;
+        self.speaking = true;
+        self.deaf = true;
+        self._emit("state", { state: "speaking" });
+        self._startPlaybackMeter();
+      }
+
+      function beginPlayback() {
+        if (settled || epoch !== self._speakEpoch) {
+          finishOk();
+          return;
+        }
+        const playPromise = audio.play();
+        if (playPromise && typeof playPromise.then === "function") {
+          playPromise.then(markSpeaking).catch(function (err) {
+            const message = err && err.message ? err.message : "playback blocked";
+            finishErr(new Error(message));
+          });
+        } else {
+          markSpeaking();
+        }
+      }
+
+      self._prepareAnalyser(audio).then(beginPlayback, beginPlayback);
     });
   };
 
   VoiceController.prototype.stopSpeaking = function stopSpeaking(emitIdle) {
+    this._speakEpoch += 1;
+    if (this._speakAbort) {
+      try {
+        this._speakAbort.abort();
+      } catch (_err) {
+        /* ignore */
+      }
+      this._speakAbort = null;
+    }
+    const queued = this._speakQueue.splice(0);
+    queued.forEach(function (job) {
+      job.resolve();
+    });
+    const cancel = this._cancelPlay;
+    this._cancelPlay = null;
+    if (typeof cancel === "function") cancel();
     if (this.audioEl) {
       try {
         this.audioEl.pause();
@@ -343,6 +540,7 @@
       }
       this.audioEl = null;
     }
+    this._teardownAnalyser();
     this.speaking = false;
     this.deaf = false;
     if (emitIdle) this._emit("state", { state: "idle" });

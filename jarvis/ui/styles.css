@@ -17,7 +17,7 @@
   --font-mono: "SF Mono", "Cascadia Code", "Consolas", monospace;
   --panel-w: 280px;
   --ask-h: 88px;
-  --top-h: 56px;
+  --top-h: 104px;
 }
 
 *,
@@ -76,6 +76,66 @@ body {
   border-bottom: 1px solid var(--line);
   background: rgba(7, 9, 12, 0.92);
   backdrop-filter: blur(8px);
+}
+
+.console-top {
+  flex-wrap: wrap;
+  align-content: center;
+  row-gap: 0.35rem;
+  padding-top: 0.45rem;
+  padding-bottom: 0.45rem;
+}
+
+.console-status {
+  flex: 1 0 100%;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.status-chip {
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+  border: 1px solid var(--line);
+  background: transparent;
+  padding: 0.12rem 0.45rem;
+}
+
+.research-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.research-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.65rem;
+  font-size: 0.78rem;
+  line-height: 1.35;
+}
+
+.research-title {
+  min-width: 0;
+}
+
+.research-date {
+  flex: 0 0 auto;
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+  color: var(--muted);
+}
+
+.confirm-body {
+  margin: 0.75rem 0 0;
+  line-height: 1.45;
 }
 
 .brand {
@@ -304,6 +364,7 @@ body {
 .panel-right {
   grid-area: right;
   border-left-width: 1px;
+  gap: 0.9rem;
 }
 
 .panel-title {
@@ -434,6 +495,44 @@ body {
   letter-spacing: 0.06em;
   pointer-events: none;
   z-index: 2;
+}
+
+.orb-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.orb-overlay canvas {
+  width: min(440px, 72%);
+  height: min(440px, 58%);
+  display: block;
+}
+
+.orb-caption {
+  margin: 0.15rem 1.5rem 0;
+  max-width: 38rem;
+  text-align: center;
+  color: var(--text);
+  font-size: 1.05rem;
+  line-height: 1.45;
+  text-shadow: 0 0 16px rgba(7, 9, 12, 0.9);
+}
+
+.stage.orb-live .spoken-text {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  border: 0;
 }
 
 .conversation-dock {
@@ -607,9 +706,9 @@ body {
 
 .reactor {
   position: relative;
-  width: 160px;
-  height: 160px;
-  margin: 0.5rem auto 1rem;
+  width: 76px;
+  height: 76px;
+  margin: 0.35rem auto 0.75rem;
 }
 
 .reactor-ring {
@@ -621,13 +720,13 @@ body {
 }
 
 .ring-outer {
-  width: 140px;
-  height: 140px;
+  width: 68px;
+  height: 68px;
 }
 
 .ring-mid {
-  width: 96px;
-  height: 96px;
+  width: 46px;
+  height: 46px;
   border-color: rgba(94, 234, 212, 0.22);
 }
 
@@ -635,8 +734,8 @@ body {
   position: absolute;
   inset: 0;
   margin: auto;
-  width: 28px;
-  height: 28px;
+  width: 14px;
+  height: 14px;
   border-radius: 50%;
   background: rgba(94, 234, 212, 0.35);
   border: 1px solid var(--cyan);
@@ -694,8 +793,8 @@ body {
 }
 
 .mic-meter {
-  margin: 0.35rem auto 0.55rem;
-  width: 160px;
+  margin: 0.2rem auto 0.45rem;
+  width: 76px;
 }
 
 .mic-bars {
@@ -721,8 +820,8 @@ body {
 }
 
 .live-caption {
-  margin: 0 0 0.75rem;
-  min-height: 2.4rem;
+  margin: 0 0 0.55rem;
+  min-height: 0;
   font-family: var(--font-mono);
   font-size: 0.68rem;
   line-height: 1.35;
@@ -753,6 +852,13 @@ body {
 
 .voice-alert.hidden {
   display: none;
+}
+
+.voice-alert.waiting {
+  border-color: var(--line-strong);
+  background: rgba(8, 28, 32, 0.94);
+  color: var(--text);
+  box-shadow: var(--glow);
 }
 
 .icon-btn.listening {
@@ -878,6 +984,517 @@ body {
   to {
     transform: rotate(360deg);
   }
+}
+
+.hidden {
+  display: none !important;
+}
+
+.health-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-top: 1.15rem;
+}
+
+.health-chip {
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 0.3rem 0.5rem;
+  border: 1px solid var(--line);
+  color: var(--muted);
+}
+
+.health-chip.ok {
+  color: var(--cyan);
+  border-color: var(--line-strong);
+}
+
+.health-chip.off {
+  color: #fecaca;
+  border-color: rgba(248, 113, 113, 0.4);
+}
+
+.weather-stage {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background: #07090c;
+  overflow: hidden;
+}
+
+.weather-map {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: #07090c;
+}
+
+.weather-stage .leaflet-container {
+  width: 100%;
+  height: 100%;
+  background: #07090c;
+  font-family: var(--font-mono);
+}
+
+.weather-stage .leaflet-bottom.leaflet-left {
+  bottom: 5.5rem;
+}
+
+.weather-vignette {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse at center, transparent 42%, rgba(7, 9, 12, 0.72) 100%),
+    linear-gradient(180deg, rgba(7, 9, 12, 0.55), transparent 22%, transparent 68%, rgba(7, 9, 12, 0.82));
+}
+
+.weather-hud {
+  position: absolute;
+  top: 0.85rem;
+  left: 1rem;
+  right: 6.5rem;
+  z-index: 4;
+  pointer-events: none;
+}
+
+.weather-coords {
+  margin: 0.35rem 0 0;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.04em;
+  color: var(--text);
+}
+
+.weather-map-note {
+  margin: 0.45rem 0 0;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--cyan);
+}
+
+.weather-credit {
+  position: absolute;
+  right: 0.85rem;
+  bottom: 5.6rem;
+  z-index: 4;
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  letter-spacing: 0.04em;
+  color: rgba(215, 230, 234, 0.78);
+  pointer-events: none;
+}
+
+.weather-crosshair {
+  background: none !important;
+  border: none !important;
+}
+
+.weather-crosshair-mark {
+  display: block;
+  width: 28px;
+  height: 28px;
+  position: relative;
+}
+
+.weather-crosshair-mark::before,
+.weather-crosshair-mark::after {
+  content: "";
+  position: absolute;
+  background: var(--cyan);
+  box-shadow: 0 0 8px var(--cyan);
+}
+
+.weather-crosshair-mark::before {
+  left: 50%;
+  top: 0;
+  width: 1px;
+  height: 100%;
+  transform: translateX(-50%);
+}
+
+.weather-crosshair-mark::after {
+  top: 50%;
+  left: 0;
+  height: 1px;
+  width: 100%;
+  transform: translateY(-50%);
+}
+
+.weather-place {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  color: rgba(255, 255, 255, 0.9);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  line-height: 1.2;
+  text-shadow: 0 0 4px #000, 0 0 2px #000;
+  white-space: nowrap;
+  width: auto !important;
+  height: auto !important;
+}
+
+.weather-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+#btnWeatherGraph {
+  position: fixed;
+  top: 4.35rem;
+  right: calc(var(--panel-w) + 1.1rem);
+  z-index: 45;
+  pointer-events: auto;
+}
+
+.weather-head h2 {
+  margin: 0;
+  font-size: 1.55rem;
+  font-weight: 500;
+  letter-spacing: 0.03em;
+}
+
+.weather-now {
+  margin: 0.3rem 0 0;
+  color: var(--cyan);
+  font-size: 1.05rem;
+}
+
+.weather-hours {
+  list-style: none;
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 4;
+  margin: 0;
+  padding: 0.65rem 0.8rem 0.75rem;
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 0.45rem;
+  overflow-x: auto;
+  background: linear-gradient(180deg, transparent, rgba(7, 9, 12, 0.9));
+}
+
+.weather-hours li {
+  flex: 0 0 auto;
+  min-width: 6.4rem;
+  border: 1px solid var(--line);
+  background: rgba(12, 16, 22, 0.88);
+  padding: 0.55rem 0.65rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.weather-time {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--muted);
+}
+
+.weather-cond {
+  font-size: 0.75rem;
+}
+
+.weather-temp {
+  color: var(--cyan);
+  font-size: 1rem;
+}
+
+.org-rail-block {
+  flex: 0 0 auto;
+  min-height: min-content;
+}
+
+.org-rail-block .panel-title {
+  margin-bottom: 0.35rem;
+}
+
+.org-rail {
+  max-height: 15rem;
+  overflow: auto;
+}
+
+.org-stage {
+  overflow: auto;
+}
+
+.org-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.org-line {
+  width: 1px;
+  height: 1.1rem;
+  background: var(--line-strong);
+}
+
+.org-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.55rem;
+}
+
+.org-card {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-width: 168px;
+  max-width: 220px;
+  text-align: left;
+  border: 1px solid var(--line);
+  background: var(--bg-elevated);
+  color: var(--text);
+  padding: 0.55rem 0.65rem;
+  font: inherit;
+  cursor: default;
+}
+
+button.org-card {
+  cursor: pointer;
+}
+
+button.org-card:hover,
+button.org-card.selected,
+.org-card.org-you {
+  border-color: var(--line-strong);
+  box-shadow: var(--glow);
+}
+
+.org-rail .org-stack {
+  align-items: stretch;
+  gap: 0.2rem;
+}
+
+.org-rail .org-line {
+  display: none;
+}
+
+.org-rail .org-row {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.28rem;
+}
+
+.org-rail .org-card {
+  min-width: 0;
+  max-width: none;
+  width: 100%;
+  padding: 0.28rem 0.4rem;
+  gap: 0.35rem;
+}
+
+.org-rail .org-blob {
+  width: 1.35rem;
+  height: 1.35rem;
+  font-size: 0.55rem;
+}
+
+.org-rail .org-name {
+  font-size: 0.72rem;
+}
+
+.org-rail .org-role {
+  font-size: 0.58rem;
+}
+
+.org-rail .org-dept {
+  display: none;
+}
+
+.org-rail .org-chip {
+  font-size: 0.48rem;
+  padding: 0.1rem 0.22rem;
+}
+
+.org-blob {
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(94, 234, 212, 0.16);
+  color: var(--cyan);
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  flex-shrink: 0;
+}
+
+.org-meta {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+
+.org-name {
+  font-size: 0.82rem;
+  color: var(--cyan);
+}
+
+.org-role,
+.org-dept {
+  font-size: 0.65rem;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.org-chip {
+  font-family: var(--font-mono);
+  font-size: 0.55rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+  border: 1px solid var(--line);
+  padding: 0.15rem 0.3rem;
+  flex-shrink: 0;
+}
+
+.org-card.status-speaking .org-chip,
+.org-card.status-in-meeting .org-chip {
+  color: var(--cyan);
+  border-color: var(--line-strong);
+}
+
+.org-card.status-on-job .org-chip {
+  color: #fde68a;
+  border-color: rgba(253, 230, 138, 0.45);
+}
+
+.org-tree-welcome {
+  margin-top: 0.75rem;
+}
+
+.staff-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  margin-top: 0.65rem;
+  font-size: 0.68rem;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.staff-field input,
+#meetTopic,
+#meetingInput {
+  height: 34px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  color: var(--text);
+  padding: 0 0.65rem;
+  font: inherit;
+  font-size: 0.85rem;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.staff-actions {
+  display: flex;
+  gap: 0.4rem;
+  margin-top: 0.65rem;
+}
+
+.meet-dialog {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: rgba(7, 9, 12, 0.72);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.25rem;
+}
+
+.meet-dialog.hidden {
+  display: none;
+}
+
+.meet-dialog-card {
+  max-width: 28rem;
+  width: 100%;
+}
+
+.meet-attendees {
+  border: 1px solid var(--line);
+  margin: 0.75rem 0 0;
+  padding: 0.55rem 0.7rem;
+}
+
+.meet-attendees legend {
+  color: var(--cyan-dim);
+  font-size: 0.68rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.meeting-dock {
+  position: absolute;
+  right: 1rem;
+  top: 0.85rem;
+  width: min(320px, 42%);
+  max-height: 46%;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  padding: 0.7rem 0.75rem;
+  border: 1px solid var(--line);
+  background: rgba(12, 16, 22, 0.94);
+}
+
+.meeting-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.meeting-head h3 {
+  margin: 0;
+  font-size: 0.78rem;
+  color: var(--cyan);
+}
+
+.meeting-transcript {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow: auto;
+  flex: 1;
+  font-size: 0.75rem;
+  line-height: 1.4;
+}
+
+.meeting-transcript li {
+  margin: 0 0 0.45rem;
+}
+
+.meeting-transcript strong {
+  color: var(--cyan);
+}
+
+.meeting-floor {
+  display: flex;
+  gap: 0.35rem;
 }
 
 @media (max-width: 980px) {

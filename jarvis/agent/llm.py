@@ -1,10 +1,11 @@
 """Optional OpenAI-compatible chat client (stdlib urllib only).
 
 Env:
-  GILVOR_LLM_BASE_URL  API root, e.g. https://api.openai.com/v1
-                       (a URL already ending in /chat/completions is accepted too)
-  GILVOR_LLM_API_KEY
-  GILVOR_LLM_MODEL     e.g. gpt-4o-mini
+  GILVOR_LLM_BASE_URL  Prefer http://127.0.0.1:11434/v1 (Ollama Qwen3).
+                       Cloud OpenAI-compatible URLs remain a documented fallback.
+  GILVOR_LLM_API_KEY   Dummy string is fine for local Ollama.
+  GILVOR_LLM_MODEL     Prefer qwen3:8b (or qwen3:4b on CPU).
+  GILVOR_MEETING_LOCAL_ONLY  If 1, staff meetings refuse non-loopback URLs.
 
 If unset or unreachable → status \"missing\" / \"error\". Never invent replies.
 """
@@ -27,10 +28,55 @@ class LlmResult:
     detail: str = ""
 
 
+LOOPBACK_HOSTS = frozenset({"127.0.0.1", "localhost", "::1"})
+
+
 def llm_configured() -> bool:
     return bool(os.environ.get("GILVOR_LLM_BASE_URL", "").strip()) and bool(
         os.environ.get("GILVOR_LLM_API_KEY", "").strip()
     )
+
+
+def is_loopback_url(url: str) -> bool:
+    return (urlparse(url).hostname or "").lower() in LOOPBACK_HOSTS
+
+
+def llm_kind() -> str:
+    """Non-secret classifier for health chips: missing | ollama | loopback | cloud."""
+    base = os.environ.get("GILVOR_LLM_BASE_URL", "").strip()
+    key = os.environ.get("GILVOR_LLM_API_KEY", "").strip()
+    if not base or not key:
+        return "missing"
+    parsed = urlparse(base)
+    host = (parsed.hostname or "").lower()
+    port = parsed.port
+    if host in LOOPBACK_HOSTS and port == 11434:
+        return "ollama"
+    if host in LOOPBACK_HOSTS:
+        return "loopback"
+    return "cloud"
+
+
+def meeting_llm_ready() -> tuple[bool, str]:
+    """Meetings prefer loopback Ollama. Never fake speech when unset."""
+    if not llm_configured():
+        return (
+            False,
+            "Set GILVOR_LLM_BASE_URL=http://127.0.0.1:11434/v1 and a dummy "
+            "GILVOR_LLM_API_KEY. Prefer qwen3:8b (or qwen3:4b).",
+        )
+    base = os.environ.get("GILVOR_LLM_BASE_URL", "").strip()
+    if is_loopback_url(base):
+        return True, ""
+    allow_cloud = os.environ.get("GILVOR_MEETING_ALLOW_CLOUD", "0").strip() == "1"
+    if not allow_cloud:
+        return (
+            False,
+            "Staff meetings target loopback Ollama Qwen3 on 127.0.0.1:11434. "
+            "Cloud chat is not the meeting target. I will not fake employee speech. "
+            "Set GILVOR_MEETING_ALLOW_CLOUD=1 only if you accept that spend.",
+        )
+    return True, ""
 
 
 def chat_completions_url(base: str) -> str:
@@ -83,6 +129,7 @@ def chat_complete(
     *,
     temperature: float = 0.3,
     timeout: float = 12.0,
+    max_tokens: int | None = None,
 ) -> LlmResult:
     base = os.environ.get("GILVOR_LLM_BASE_URL", "").strip().rstrip("/")
     key = os.environ.get("GILVOR_LLM_API_KEY", "").strip()
@@ -92,6 +139,11 @@ def chat_complete(
         return LlmResult(status="missing", detail="GILVOR_LLM_BASE_URL/API_KEY unset")
 
     url = chat_completions_url(base)
+    if is_loopback_url(base):
+        # Local Qwen is slower than the cloud 12s budget. Cap the reply length
+        # so a brief rewrite can finish inside this window.
+        timeout = 120.0
+        max_tokens = 400 if max_tokens is None else min(max_tokens, 400)
     payload: dict[str, Any] = {
         "model": model,
         "messages": messages,
@@ -100,7 +152,9 @@ def chat_complete(
     # OpenRouter prices the call against max_tokens. Its default (16384) 402s
     # when the key can only afford a smaller completion. Spoken replies are short.
     if (urlparse(url).hostname or "").lower() == "openrouter.ai":
-        payload["max_tokens"] = 800
+        payload["max_tokens"] = max_tokens or 800
+    elif max_tokens:
+        payload["max_tokens"] = max_tokens
     body = json.dumps(payload).encode("utf-8")
     req = urllib.request.Request(
         url,

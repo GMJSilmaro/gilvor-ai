@@ -10,6 +10,7 @@ from typing import Any
 from agent import memory as memory_mod
 from agent.data import is_demo, load_calendar, load_inbox
 from agent.guardrails import file_instruction_disclaimer, qualify_count
+from agent.research import run_research
 from agent.tz import MANILA
 from agent.vault import VaultIndex, VaultNode, index_vault
 
@@ -115,31 +116,16 @@ def search_brain(query: str, index: VaultIndex | None = None) -> ToolResult:
 
 
 def research_web(query: str, index: VaultIndex | None = None) -> ToolResult:
-    """No invented web citations. Demo: honest offline + vault context."""
-    hits = score_vault(query, index=index, limit=4)
-    if is_demo():
-        spoken = "No live web in demo — vault context only, no invented citations."
-    else:
-        spoken = "Live web research is not wired yet — refusing to invent sources."
-    card = {
-        "kind": "research_web",
-        "title": "Research",
-        "subtitle": "Offline / non-inventing mode",
-        "note": (
-            "GILVOR will not fabricate URLs or quotes. "
-            "Related vault notes are listed as local context only."
-        ),
-        "items": [
-            {
-                "label": h["title"],
-                "detail": f"local vault · score {h['score']}",
-                "id": h["id"],
-            }
-            for h in hits
-        ],
-        "query": query,
-    }
-    return ToolResult("research_web", spoken, card)
+    """Fetch real pages and refuse invented citations. Vault hits are not sources."""
+    del index
+    outcome = run_research(query)
+    card = dict(outcome.card)
+    card["model_status"] = outcome.model_status
+    card["model_detail"] = outcome.model_detail
+    card["query"] = query
+    if str(card.get("title") or "").strip() == outcome.spoken.strip():
+        card["title"] = "Research report" if outcome.ok else "Research unavailable"
+    return ToolResult("research_web", outcome.spoken, card)
 
 
 _SOURCE_ORDER = (

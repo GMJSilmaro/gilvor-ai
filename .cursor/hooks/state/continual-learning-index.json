@@ -1,12 +1,54 @@
 {
   "version": 1,
-  "updatedAtMs": 1796722756631,
+  "updatedAtMs": 1796995811372,
   "transcripts": {
+    "C:\\Users\\Yobb\\.cursor\\projects\\d-Pixelcare-Consulting-Technical-Lead-Development-RND-AI-gilvor-ai\\agent-transcripts\\0a312fcb-97cb-40da-a28a-671d1b3b8407\\0a312fcb-97cb-40da-a28a-671d1b3b8407.jsonl": {
+      "mtimeMs": 1796991583811.026
+    },
     "C:\\Users\\Yobb\\.cursor\\projects\\d-Pixelcare-Consulting-Technical-Lead-Development-RND-AI-gilvor-ai\\agent-transcripts\\27bb9257-41f8-40fc-8160-868669e856e3\\27bb9257-41f8-40fc-8160-868669e856e3.jsonl": {
       "mtimeMs": 1796720446462.6292
     },
+    "C:\\Users\\Yobb\\.cursor\\projects\\d-Pixelcare-Consulting-Technical-Lead-Development-RND-AI-gilvor-ai\\agent-transcripts\\2ad1fbde-563b-4d0e-9858-e8bc85eace49\\2ad1fbde-563b-4d0e-9858-e8bc85eace49.jsonl": {
+      "mtimeMs": 1796992339261.4275
+    },
     "C:\\Users\\Yobb\\.cursor\\projects\\d-Pixelcare-Consulting-Technical-Lead-Development-RND-AI-gilvor-ai\\agent-transcripts\\49996d63-9fc0-43e3-87d6-c8e9dfb5c237\\49996d63-9fc0-43e3-87d6-c8e9dfb5c237.jsonl": {
       "mtimeMs": 1796721584569.631
+    },
+    "C:\\Users\\Yobb\\.cursor\\projects\\d-Pixelcare-Consulting-Technical-Lead-Development-RND-AI-gilvor-ai\\agent-transcripts\\5883ebed-d4c2-4052-8f16-b679b78cb079\\5883ebed-d4c2-4052-8f16-b679b78cb079.jsonl": {
+      "mtimeMs": 1796994237217.528
+    },
+    "C:\\Users\\Yobb\\.cursor\\projects\\d-Pixelcare-Consulting-Technical-Lead-Development-RND-AI-gilvor-ai\\agent-transcripts\\724db402-62d3-46d0-9b8d-4acb58ed2a43\\724db402-62d3-46d0-9b8d-4acb58ed2a43.jsonl": {
+      "mtimeMs": 1796995683132.6282
+    },
+    "C:\\Users\\Yobb\\.cursor\\projects\\d-Pixelcare-Consulting-Technical-Lead-Development-RND-AI-gilvor-ai\\agent-transcripts\\724db402-62d3-46d0-9b8d-4acb58ed2a43\\subagents\\1cb5c91d-853d-4fd3-a4f3-e000aad2ecf0.jsonl": {
+      "mtimeMs": 1796995792937.4233
+    },
+    "C:\\Users\\Yobb\\.cursor\\projects\\d-Pixelcare-Consulting-Technical-Lead-Development-RND-AI-gilvor-ai\\agent-transcripts\\724db402-62d3-46d0-9b8d-4acb58ed2a43\\subagents\\484f37bb-2245-44ec-b6ac-157971d6404a.jsonl": {
+      "mtimeMs": 1796995564563.113
+    },
+    "C:\\Users\\Yobb\\.cursor\\projects\\d-Pixelcare-Consulting-Technical-Lead-Development-RND-AI-gilvor-ai\\agent-transcripts\\724db402-62d3-46d0-9b8d-4acb58ed2a43\\subagents\\c1330bd3-39fc-4bfe-bb3e-4c3ecf7b6f5f.jsonl": {
+      "mtimeMs": 1796995802248.775
+    },
+    "C:\\Users\\Yobb\\.cursor\\projects\\d-Pixelcare-Consulting-Technical-Lead-Development-RND-AI-gilvor-ai\\agent-transcripts\\832c5714-ea30-43b8-b103-fe30493bd7ed\\832c5714-ea30-43b8-b103-fe30493bd7ed.jsonl": {
+      "mtimeMs": 1796994232506.3743
+    },
+    "C:\\Users\\Yobb\\.cursor\\projects\\d-Pixelcare-Consulting-Technical-Lead-Development-RND-AI-gilvor-ai\\agent-transcripts\\832c5714-ea30-43b8-b103-fe30493bd7ed\\subagents\\0a312fcb-97cb-40da-a28a-671d1b3b8407.jsonl": {
+      "mtimeMs": 1796990964149.4182
+    },
+    "C:\\Users\\Yobb\\.cursor\\projects\\d-Pixelcare-Consulting-Technical-Lead-Development-RND-AI-gilvor-ai\\agent-transcripts\\832c5714-ea30-43b8-b103-fe30493bd7ed\\subagents\\2ad1fbde-563b-4d0e-9858-e8bc85eace49.jsonl": {
+      "mtimeMs": 1796991737309.1443
+    },
+    "C:\\Users\\Yobb\\.cursor\\projects\\d-Pixelcare-Consulting-Technical-Lead-Development-RND-AI-gilvor-ai\\agent-transcripts\\832c5714-ea30-43b8-b103-fe30493bd7ed\\subagents\\5883ebed-d4c2-4052-8f16-b679b78cb079.jsonl": {
+      "mtimeMs": 1796992871940.196
+    },
+    "C:\\Users\\Yobb\\.cursor\\projects\\d-Pixelcare-Consulting-Technical-Lead-Development-RND-AI-gilvor-ai\\agent-transcripts\\832c5714-ea30-43b8-b103-fe30493bd7ed\\subagents\\64677913-1a64-40ee-ae0e-b9e9caefd953.jsonl": {
+      "mtimeMs": 1796988180650.5803
+    },
+    "C:\\Users\\Yobb\\.cursor\\projects\\d-Pixelcare-Consulting-Technical-Lead-Development-RND-AI-gilvor-ai\\agent-transcripts\\832c5714-ea30-43b8-b103-fe30493bd7ed\\subagents\\bccd2e2c-9b82-4fdf-b46a-d76c6ea469c9.jsonl": {
+      "mtimeMs": 1796988634305.899
+    },
+    "C:\\Users\\Yobb\\.cursor\\projects\\d-Pixelcare-Consulting-Technical-Lead-Development-RND-AI-gilvor-ai\\agent-transcripts\\832c5714-ea30-43b8-b103-fe30493bd7ed\\subagents\\dcf69a9f-7f56-4dda-8bc7-5174abe1743c.jsonl": {
+      "mtimeMs": 1796978880164.7659
     },
     "C:\\Users\\Yobb\\.cursor\\projects\\d-Pixelcare-Consulting-Technical-Lead-Development-RND-AI-gilvor-ai\\agent-transcripts\\907f0e01-3f41-4df2-a6fb-4fdbb8b55db1\\907f0e01-3f41-4df2-a6fb-4fdbb8b55db1.jsonl": {
       "mtimeMs": 1796721581208.2776
@@ -18,13 +60,46 @@
       "mtimeMs": 1796720462251.6997
     },
     "C:\\Users\\Yobb\\.cursor\\projects\\d-Pixelcare-Consulting-Technical-Lead-Development-RND-AI-gilvor-ai\\agent-transcripts\\a039bd74-c58b-41e9-883d-149bf7314158\\a039bd74-c58b-41e9-883d-149bf7314158.jsonl": {
-      "mtimeMs": 1796722645059.3616
+      "mtimeMs": 1796723387469.8367
     },
     "C:\\Users\\Yobb\\.cursor\\projects\\d-Pixelcare-Consulting-Technical-Lead-Development-RND-AI-gilvor-ai\\agent-transcripts\\a039bd74-c58b-41e9-883d-149bf7314158\\subagents\\26de04c7-9724-48b9-b22c-8f4d96a67537.jsonl": {
-      "mtimeMs": 1796722729542.2405
+      "mtimeMs": 1796723377018.882
     },
     "C:\\Users\\Yobb\\.cursor\\projects\\d-Pixelcare-Consulting-Technical-Lead-Development-RND-AI-gilvor-ai\\agent-transcripts\\a039bd74-c58b-41e9-883d-149bf7314158\\subagents\\c54d45b8-36d2-4b37-800d-ee69d65835f3.jsonl": {
-      "mtimeMs": 1796722756414.8132
+      "mtimeMs": 1796722767984.1636
+    },
+    "C:\\Users\\Yobb\\.cursor\\projects\\d-Pixelcare-Consulting-Technical-Lead-Development-RND-AI-gilvor-ai\\agent-transcripts\\bccd2e2c-9b82-4fdf-b46a-d76c6ea469c9\\bccd2e2c-9b82-4fdf-b46a-d76c6ea469c9.jsonl": {
+      "mtimeMs": 1796990739140.084
+    },
+    "C:\\Users\\Yobb\\.cursor\\projects\\d-Pixelcare-Consulting-Technical-Lead-Development-RND-AI-gilvor-ai\\agent-transcripts\\c423898a-4897-4cee-ba83-e2354c443c06\\c423898a-4897-4cee-ba83-e2354c443c06.jsonl": {
+      "mtimeMs": 1796995717751.798
+    },
+    "C:\\Users\\Yobb\\.cursor\\projects\\d-Pixelcare-Consulting-Technical-Lead-Development-RND-AI-gilvor-ai\\agent-transcripts\\c423898a-4897-4cee-ba83-e2354c443c06\\subagents\\ab1a77c2-57c3-49cc-9207-bffb178fb857.jsonl": {
+      "mtimeMs": 1796994918499.276
+    },
+    "C:\\Users\\Yobb\\.cursor\\projects\\d-Pixelcare-Consulting-Technical-Lead-Development-RND-AI-gilvor-ai\\agent-transcripts\\c423898a-4897-4cee-ba83-e2354c443c06\\subagents\\c82181f1-c379-49b6-9b3c-a7a5e4367fd3.jsonl": {
+      "mtimeMs": 1796995696373.7742
+    },
+    "C:\\Users\\Yobb\\.cursor\\projects\\d-Pixelcare-Consulting-Technical-Lead-Development-RND-AI-gilvor-ai\\agent-transcripts\\c423898a-4897-4cee-ba83-e2354c443c06\\subagents\\ca2e622b-ba34-43cf-bdda-f63db4074ff6.jsonl": {
+      "mtimeMs": 1796995669312.013
+    },
+    "C:\\Users\\Yobb\\.cursor\\projects\\d-Pixelcare-Consulting-Technical-Lead-Development-RND-AI-gilvor-ai\\agent-transcripts\\c82181f1-c379-49b6-9b3c-a7a5e4367fd3\\c82181f1-c379-49b6-9b3c-a7a5e4367fd3.jsonl": {
+      "mtimeMs": 1796995703744.071
+    },
+    "C:\\Users\\Yobb\\.cursor\\projects\\d-Pixelcare-Consulting-Technical-Lead-Development-RND-AI-gilvor-ai\\agent-transcripts\\dcf69a9f-7f56-4dda-8bc7-5174abe1743c\\dcf69a9f-7f56-4dda-8bc7-5174abe1743c.jsonl": {
+      "mtimeMs": 1796979134978.8242
+    },
+    "C:\\Users\\Yobb\\.cursor\\projects\\d-Pixelcare-Consulting-Technical-Lead-Development-RND-AI-gilvor-ai\\agent-transcripts\\ddb3ef8f-804e-4fbd-8af3-65abda57c53d\\ddb3ef8f-804e-4fbd-8af3-65abda57c53d.jsonl": {
+      "mtimeMs": 1796995744575.8284
+    },
+    "C:\\Users\\Yobb\\.cursor\\projects\\d-Pixelcare-Consulting-Technical-Lead-Development-RND-AI-gilvor-ai\\agent-transcripts\\ddb3ef8f-804e-4fbd-8af3-65abda57c53d\\subagents\\04ae07c1-2434-4df9-83d4-428ce496b6d7.jsonl": {
+      "mtimeMs": 1796994351335.8306
+    },
+    "C:\\Users\\Yobb\\.cursor\\projects\\d-Pixelcare-Consulting-Technical-Lead-Development-RND-AI-gilvor-ai\\agent-transcripts\\ddb3ef8f-804e-4fbd-8af3-65abda57c53d\\subagents\\343d560d-fb03-4eaf-bd5a-63a949f41fa3.jsonl": {
+      "mtimeMs": 1796993767316.592
+    },
+    "C:\\Users\\Yobb\\.cursor\\projects\\d-Pixelcare-Consulting-Technical-Lead-Development-RND-AI-gilvor-ai\\agent-transcripts\\ddb3ef8f-804e-4fbd-8af3-65abda57c53d\\subagents\\a8723cf0-0475-43f2-8951-376b33008d01.jsonl": {
+      "mtimeMs": 1796994071596.0745
     },
     "C:\\Users\\Yobb\\.cursor\\projects\\d-Pixelcare-Consulting-Technical-Lead-Development-RND-AI-gilvor-ai\\agent-transcripts\\ff689fd7-0556-413e-ab04-e6dc20cbc4d5\\ff689fd7-0556-413e-ab04-e6dc20cbc4d5.jsonl": {
       "mtimeMs": 1796721918117.2776

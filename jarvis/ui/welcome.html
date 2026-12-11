@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>GILVOR · Welcome</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
   <link rel="stylesheet" href="/styles.css" />
   <script>
     try {
@@ -24,38 +25,36 @@
         <a href="/welcome" class="nav-link active" aria-current="page">Welcome</a>
         <a href="/" class="nav-link">Console</a>
       </nav>
-      <p class="status-line">Local assistant · Gilbert Silmaro</p>
+      <p class="status-line">Local assistant · alpha 0.1</p>
     </header>
 
     <main class="welcome-main" aria-label="About GILVOR">
       <article class="welcome-hero">
-        <p class="welcome-kicker">Welcome</p>
+        <p class="welcome-kicker">Welcome · alpha 0.1</p>
         <h2 class="welcome-title">GILVOR</h2>
         <p class="welcome-lede">
-          A local JARVIS-like assistant for productivity, technical leadership, software engineering, project coordination, research, and operational assistance.
+          A local JARVIS-like operator console. You manage a small AI staff
+          (Architect, Forge, Signal, Sentinel, Quill) chaired by GILVOR.
+          Live sources stay read-only. Meetings stay in-app — never an Outlook invite.
         </p>
         <p class="welcome-actions">
           <a class="icon-btn welcome-cta" href="/">Open console</a>
         </p>
+        <div id="healthChips" class="health-chips" aria-label="Live source health"></div>
       </article>
 
       <section class="welcome-section" aria-labelledby="about-heading">
         <h2 class="panel-title" id="about-heading">About this project</h2>
         <div class="welcome-card">
           <p>
-            GILVOR stands for Gilbert’s Virtual Operations & Reasoning Intelligence. 
-            It runs as a stdlib Python app.
-            The browser UI is vanilla HTML, CSS, and JavaScript — no npm.
+            GILVOR is Gilbert’s Virtual Operations &amp; Reasoning Intelligence:
+            a local operating console for communications, engineering notes,
+            planning, and decisions. The AI org chart is a set of roles, not people.
           </p>
           <p>
-            an intelligent personal operating system that helps manage communications, 
-            engineering activities, projects, research, planning, decisions, 
-            and daily operations through coordinated AI capabilities.
+            It runs as a stdlib Python app. The browser UI is vanilla HTML, CSS,
+            and JavaScript (no npm, frameworks, or libraries).
           </p>
-        <!-- <p>
-            This is not a simple <code>chatbot</code>, a basic AI wrapper,
-          or a collection of disconnected agents. 
-          </p> -->
         </div>
       </section>
 
@@ -74,11 +73,9 @@
           <article class="welcome-card">
             <h3>Read-only Outlook</h3>
             <p>
-              Mail and today’s calendar come from Microsoft Graph with
-              delegated <code>Mail.Read</code>, <code>Calendars.Read</code>,
-              <code>User.Read</code>, and <code>offline_access</code>.
-              Until device sign-in finishes, inbox and calendar stay empty
-              with an honest status.
+              Mail and today’s calendar come from Microsoft Graph when you
+              complete device sign-in. Access is read-only. GILVOR never
+              sends mail or calendar invites.
             </p>
           </article>
           <article class="welcome-card">
@@ -93,16 +90,27 @@
           <article class="welcome-card">
             <h3>WhatsApp</h3>
             <p>
-              A live source for inbound Business texts after a verified
-              webhook. GILVOR never calls the send endpoint and does not
-              download media. Until a valid webhook arrives, that section
-              says it is waiting and the list is empty.
+              Inbound Business texts after a verified webhook. GILVOR never
+              calls the send endpoint. If WhatsApp env is unset, that list
+              stays empty and the chip says so.
             </p>
           </article>
           <article class="welcome-card">
-            <h3>Growth</h3>
+            <h3>Voice (local)</h3>
             <p>
-              GILVOR can be improved in the future with more tools and capabilities.
+              Speech uses a separate VoiceStudio app on
+              <code>127.0.0.1:3900</code> (KittenTTS / Whisper-tiny class
+              engines you pick in its catalogue). GILVOR does not call
+              cloud ElevenLabs. Text chat still works if VoiceStudio is down.
+            </p>
+          </article>
+          <article class="welcome-card">
+            <h3>Call meeting</h3>
+            <p>
+              Meet is in-app with the AI cards. GILVOR chairs short rounds;
+              you can interject. The decision note is written only to local
+              <code>memory/</code>. Prefer Ollama Qwen3 on port 11434.
+              If the model is missing, GILVOR says so and does not fake speech.
             </p>
           </article>
         </div>
@@ -113,7 +121,13 @@
         </p>
       </section>
 
-      <!-- <section class="welcome-section" aria-labelledby="chat-heading">
+      <section class="welcome-section" aria-labelledby="org-heading">
+        <h2 class="panel-title" id="org-heading">AI org (roles, not people)</h2>
+        <p class="welcome-note">Read-only snapshot of the console roster. Names are AI callsigns.</p>
+        <div id="welcomeOrg" class="org-tree org-tree-welcome"></div>
+      </section>
+
+      <section class="welcome-section" aria-labelledby="chat-heading">
         <h2 class="panel-title" id="chat-heading">How to use the chat</h2>
         <div class="welcome-card">
           <ul class="welcome-list">
@@ -126,10 +140,11 @@
               work. <strong>Plan</strong> asks for a day plan across
               ISMS Finden, BIR EIS, and FSM SAS&amp;ME.
               <strong>Memory</strong> shows remembered facts.
+              <strong>Meet</strong> opens an in-app meeting with the AI staff.
             </li>
             <li>
-              Mic and Space use ElevenLabs when a key is configured.
-              Text chat still works if voice is unavailable.
+              Mic and Space use local VoiceStudio when it is reachable on
+              loopback. Text chat still works if voice is unavailable.
             </li>
             <li>
               When the model is configured and the call succeeds, spoken
@@ -152,8 +167,10 @@
             <li>Qualify derived numbers (counts, scores, durations) as derived — not authoritative facts.</li>
           </ul>
         </div>
-      </section> -->
+      </section>
     </main>
   </div>
+  <script src="/org.js"></script>
+  <script src="/welcome.js"></script>
 </body>
 </html>

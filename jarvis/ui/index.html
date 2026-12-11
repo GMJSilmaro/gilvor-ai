@@ -4,6 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>GILVOR</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="/vendor/leaflet/leaflet.css" />
   <link rel="stylesheet" href="/styles.css" />
   <script>
     try {
@@ -17,7 +19,7 @@
 </head>
 <body>
   <div id="app">
-    <header class="topbar">
+    <header class="topbar console-top">
       <div class="brand">
         <span class="brand-mark" aria-hidden="true"></span>
         <h1 class="brand-name">GILVOR</h1>
@@ -27,6 +29,19 @@
         <a href="/" class="nav-link active" aria-current="page">Console</a>
       </nav>
       <p class="status-line" id="statusLine">Indexing vault…</p>
+      <div
+        class="console-status"
+        id="consoleStatus"
+        data-idle-steps="15,15,20,30"
+        aria-label="Console status"
+      >
+        <span class="status-chip" id="chipMode">mode · normal</span>
+        <span class="status-chip" id="chipMic">mic · idle</span>
+        <span class="status-chip" id="chipReactor">reactor · idle</span>
+        <span class="status-chip" id="chipResearch">research · idle</span>
+        <span class="status-chip" id="chipOperation">computer · idle</span>
+        <span class="status-chip" id="chipKnowledge">knowledge · 0</span>
+      </div>
     </header>
 
     <aside class="panel panel-left" aria-label="Inspector">
@@ -36,16 +51,52 @@
           <p class="muted">Select a node to inspect.</p>
         </div>
       </section>
+      <section class="panel-block">
+        <h2 class="panel-title">Research</h2>
+        <ol id="researchList" class="research-list">
+          <li class="muted">No reports yet.</li>
+        </ol>
+      </section>
       <section class="panel-block hubs-block">
         <h2 class="panel-title">Top hubs</h2>
         <ol id="hubList" class="hub-list"></ol>
       </section>
     </aside>
 
-    <main class="stage" aria-label="Knowledge graph">
+    <main class="stage" id="stage" aria-label="Knowledge graph">
       <canvas id="graphCanvas" tabindex="0"></canvas>
+      <section id="weatherStage" class="weather-stage hidden" aria-label="Local weather">
+        <div id="weatherMap" class="weather-map"></div>
+        <div class="weather-vignette" aria-hidden="true"></div>
+        <div class="weather-hud">
+          <div class="weather-head">
+            <h2 id="weatherTitle">Weather</h2>
+            <button type="button" class="chip" id="btnWeatherGraph">Graph</button>
+          </div>
+          <p id="weatherCoords" class="weather-coords"></p>
+          <p id="weatherNow" class="weather-now"></p>
+          <p id="weatherMapNote" class="weather-map-note hidden"></p>
+        </div>
+        <ol id="weatherHours" class="weather-hours"></ol>
+        <p id="weatherCredit" class="weather-credit hidden">Imagery · NASA GIBS / Himawari</p>
+      </section>
+      <div id="orbOverlay" class="orb-overlay hidden" aria-hidden="true">
+        <canvas id="orbCanvas" aria-hidden="true"></canvas>
+        <p id="orbCaption" class="orb-caption"></p>
+      </div>
       <div class="stage-hint" id="stageHint">
         Drag · scroll zoom · click focus · shift-click path
+      </div>
+      <div id="meetingDock" class="meeting-dock hidden" aria-live="polite">
+        <div class="meeting-head">
+          <h3 id="meetingTitle">In-app meeting</h3>
+          <button type="button" class="icon-btn" id="btnEndMeet">End</button>
+        </div>
+        <ol id="meetingTranscript" class="meeting-transcript"></ol>
+        <div class="meeting-floor">
+          <input id="meetingInput" type="text" placeholder="Interject as manager…" />
+          <button type="button" class="icon-btn" id="btnInterject">Floor</button>
+        </div>
       </div>
       <div id="conversationDock" class="conversation-dock" aria-live="polite">
         <div class="spoken-line">
@@ -56,7 +107,11 @@
       </div>
     </main>
 
-    <aside class="panel panel-right" aria-label="Filters and reactor">
+    <aside class="panel panel-right" aria-label="AI staff, filters, and reactor">
+      <section class="panel-block org-rail-block">
+        <h2 class="panel-title">AI staff</h2>
+        <div id="orgStage" class="org-rail" aria-label="AI organization"></div>
+      </section>
       <section class="panel-block">
         <h2 class="panel-title">Filters</h2>
         <div id="filterPanel" class="filter-panel"></div>
@@ -88,6 +143,35 @@
       </section>
     </aside>
 
+    <div id="meetDialog" class="meet-dialog hidden" role="dialog" aria-labelledby="meetDialogTitle">
+      <div class="welcome-card meet-dialog-card">
+        <h3 id="meetDialogTitle">Call an in-app meeting</h3>
+        <p class="muted">AI employees only. No Outlook invite, no email, no WhatsApp, no ClickUp write.</p>
+        <label class="sr-only" for="meetTopic">Topic</label>
+        <input id="meetTopic" type="text" placeholder="Topic…" />
+        <fieldset class="meet-attendees">
+          <legend>Attendees</legend>
+          <div id="meetAttendeeList"></div>
+        </fieldset>
+        <p class="welcome-actions">
+          <button type="button" class="icon-btn" id="btnMeetStart">Start</button>
+          <button type="button" class="icon-btn" id="btnMeetCancel">Cancel</button>
+        </p>
+      </div>
+    </div>
+
+    <div id="confirmDialog" class="meet-dialog hidden" role="dialog" aria-labelledby="confirmTitle" aria-modal="true">
+      <div class="welcome-card meet-dialog-card">
+        <h3 id="confirmTitle">Authorize</h3>
+        <p id="confirmBody" class="confirm-body"></p>
+        <p class="muted">Type authorize in the ask box. No, or GILVOR, cancel operation, drops it.</p>
+        <p class="welcome-actions">
+          <button type="button" class="icon-btn" id="btnAuthorize">Authorize</button>
+          <button type="button" class="icon-btn" id="btnConfirmNo">No</button>
+        </p>
+      </div>
+    </div>
+
     <div id="voiceAlert" class="voice-alert hidden" role="alert" aria-live="assertive"></div>
 
     <footer class="askbar" aria-label="Ask GILVOR">
@@ -104,6 +188,7 @@
           <button type="button" class="icon-btn" id="btnMute" title="Mute TTS">Mute</button>
           <button type="button" class="icon-btn" id="btnBrief" title="Brief me">Brief</button>
           <button type="button" class="icon-btn" id="btnPlan" title="Plan day">Plan</button>
+          <button type="button" class="icon-btn" id="btnMeet" title="Call an in-app meeting">Meet</button>
           <button type="button" class="icon-btn" id="btnMemory" title="Memory">Memory</button>
         </div>
       </div>
@@ -111,8 +196,11 @@
     </footer>
   </div>
 
+  <script src="/vendor/leaflet/leaflet.js"></script>
   <script src="/graph.js"></script>
+  <script src="/org.js"></script>
   <script src="/voice.js"></script>
+  <script src="/orb.js"></script>
   <script src="/app.js"></script>
 </body>
 </html>

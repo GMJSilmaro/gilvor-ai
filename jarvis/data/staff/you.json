@@ -1,0 +1,10 @@
+{
+  "id": "you",
+  "callsign": "You",
+  "role": "Manager",
+  "department": "Operations",
+  "reports_to": null,
+  "focus": "Decide, interject, and close in-app meetings. Never send mail, WhatsApp, ClickUp writes, or calendar invites from this console.",
+  "style": "Signed-in operator. Not an AI clone.",
+  "renameable": false
+}

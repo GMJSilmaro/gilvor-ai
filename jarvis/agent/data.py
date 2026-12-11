@@ -18,6 +18,7 @@ from typing import Any
 from agent.live_clickup import clickup_token_present, load_clickup_inbox
 from agent.live_day import load_graph_calendar, load_graph_inbox, outlook_signin_state
 from agent.live_whatsapp import load_whatsapp_inbox, whatsapp_config_present
+from agent.llm import llm_kind
 
 # jarvis/ root (parent of agent/)
 JARVIS_ROOT = Path(__file__).resolve().parent.parent
@@ -228,7 +229,15 @@ def _load_explicit_json(raw: str, *, kind: str) -> dict[str, Any]:
 def llm_env_hint() -> str:
     """Non-secret hint for UI/health — never returns key material."""
     base = os.environ.get("GILVOR_LLM_BASE_URL", "").strip()
-    model = os.environ.get("GILVOR_LLM_MODEL", "").strip() or "gpt-4o-mini"
-    if not base:
-        return "Set GILVOR_LLM_BASE_URL + GILVOR_LLM_API_KEY (+ optional GILVOR_LLM_MODEL)"
-    return f"OpenAI-compatible · model={model}"
+    model = os.environ.get("GILVOR_LLM_MODEL", "").strip() or "qwen3:8b"
+    kind = llm_kind()
+    if kind == "missing":
+        return (
+            "Prefer Ollama Qwen3 on http://127.0.0.1:11434/v1 "
+            "(GILVOR_LLM_BASE_URL + dummy GILVOR_LLM_API_KEY, GILVOR_LLM_MODEL=qwen3:8b)"
+        )
+    if kind == "ollama":
+        return f"Ollama loopback · model={model}"
+    if kind == "loopback":
+        return f"Loopback OpenAI-compatible · model={model}"
+    return f"Cloud OpenAI-compatible fallback · model={model} · meetings prefer Ollama on 11434"

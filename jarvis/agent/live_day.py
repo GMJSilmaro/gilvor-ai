@@ -52,6 +52,18 @@ class GraphError(Exception):
         self.code = code
 
 
+_AADSTS_HINTS = {
+    "AADSTS70016": "Device sign-in is still pending. Open microsoft.com/devicelogin and enter the code from the GILVOR console.",
+    "AADSTS50076": "Multi-factor authentication is required. Complete MFA in the browser, then return here.",
+    "AADSTS50079": "Multi-factor authentication must be enrolled for this account before Outlook can sign in.",
+    "AADSTS50105": "This account is not assigned to the GILVOR Azure app.",
+    "AADSTS65001": "Consent is still required for Mail.Read and Calendars.Read.",
+    "AADSTS70011": "The requested Graph scopes are invalid. Keep Mail.Read, Calendars.Read, User.Read, and offline_access only.",
+    "AADSTS700003": "The device code expired. Restart the existing GILVOR process to get a new code.",
+    "AADSTS7000218": "Public client flows must be enabled on the Azure app (no client secret).",
+}
+
+
 def outlook_signin_state() -> str:
     """Cheap local check. No network.
 
@@ -65,6 +77,31 @@ def outlook_signin_state() -> str:
     except GraphError:
         return "needs_signin"
     return "needs_signin"
+
+
+def outlook_detail() -> dict[str, str]:
+    """Honest, non-secret Outlook status for /api/health and the console."""
+    state = outlook_signin_state()
+    if state == "missing_client":
+        detail = (
+            "GILVOR_GRAPH_CLIENT_ID is empty. Paste the Azure public client id, "
+            "then restart this GILVOR process. Device sign-in cannot start until then. "
+            "Nothing is sent."
+        )
+    elif state == "needs_signin":
+        pending = _pending_message()
+        detail = (
+            pending
+            + " If Azure shows an AADSTS code: 70016 means wait and retry; "
+            "50076/50079 means MFA; 65001 means consent; 70011 means scopes are wrong. "
+            "Nothing is sent."
+        )
+    else:
+        detail = (
+            "Read-only Graph token is stored. Delegated Mail.Read and Calendars.Read only. "
+            "Nothing is sent."
+        )
+    return {"state": state, "detail": detail}
 
 
 def announce_outlook_startup() -> None:
@@ -592,7 +629,24 @@ def _oauth_code(payload: dict[str, Any]) -> str:
     return "oauth_error"
 
 
+def _aadsts_hint(payload: dict[str, Any]) -> str:
+    blob = " ".join(
+        [
+            str(payload.get("error_description") or ""),
+            str(payload.get("error") or ""),
+            str(payload.get("error_codes") or ""),
+        ]
+    ).upper()
+    for code, hint in _AADSTS_HINTS.items():
+        if code.upper() in blob or code[6:] in blob:
+            return f"{hint} ({code}). Nothing was sent."
+    return ""
+
+
 def _oauth_message(payload: dict[str, Any]) -> str:
+    aad = _aadsts_hint(payload)
+    if aad:
+        return aad
     code = _oauth_code(payload)
     if code == "invalid_client":
         return (
